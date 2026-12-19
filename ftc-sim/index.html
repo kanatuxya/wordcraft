@@ -166,7 +166,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
    <li><b>3</b><span>Робот не касается стены поля в конце автонома</span></li>
    <li><b>+5</b><span>Сопернику за ваш фол: зажим робота у стены дольше 5 с или заезд в чужую зону загрузки</span></li>
   </ul>
-  <p class="note">Робот — куб 18″ (46 см), держит до 4 мячей, в начале везёт 4 лёгких. Катапульта-корзина бросает все 4 разом навесом: этого хватает, чтобы опрокинуть корзину с одного броска, но после броска корзину робота надо опустить кнопкой ○, иначе мячи не набрать. Натяжение рассчитано на 4 лёгких мяча: тяжёлые недолетают, а 1–2 мяча перелетают, так что место броска надо выбирать под загрузку (подсказка — строка «Бросать с» в телеметрии). В каждой трубке у стены 4 лёгких мяча: упритесь в трубку работающим интейком, и она отдаст их снизу по одному. После каждого опрокидывания игрок-человек может выложить в зону загрузки ещё 2 тяжёлых мяча; туда же он возвращает мячи, вылетевшие за поле.</p>
+  <p class="note">Робот — куб 18″ (46 см), держит до 4 мячей, в начале везёт 4 лёгких. Катапульта-корзина бросает все 4 разом прямо в проём чашки — мячи входят ещё на подъёме. Этого хватает, чтобы опрокинуть корзину с одного броска, но после броска корзину робота надо опустить кнопкой ○, иначе мячи не набрать. Натяжение «от бортика» рассчитано на 4 лёгких мяча, когда робот стоит задом впритык к стенке напротив чашки. Тяжёлые мячи летят ниже и бьются о нижний край, 1–2 лёгких — выше; подсказка — строка «Окно» в телеметрии. В каждой трубке у стены 4 лёгких мяча: упритесь в трубку работающим интейком, и она отдаст их снизу по одному. После каждого опрокидывания игрок-человек может выложить в зону загрузки ещё 2 тяжёлых мяча; туда же он возвращает мячи, вылетевшие за поле.</p>
   <details><summary>Управление</summary><div id="ctl1"></div></details>
   <p class="note">Неофициальный тренажёр. Размеры поля, корзины, мячей и роботов, тайминги и очки взяты из открытых описаний правил текущего сезона FTC, часть деталей упрощена. Названия свои, а не официальные: сверяйтесь с действующим руководством соревнований.</p>
   <div class="gobar"><button class="go" id="go">Начать</button><div class="best" id="best"></div></div>
@@ -244,6 +244,8 @@ function cellBoxes(zc,e,solid){const L=HV.L,cd=HV.cd,w=HV.w,z0=zc-HV.cw/2,z1=zc+
 const HIVE={red:{zc:12.75*INCH,up:1},blue:{zc:-12.75*INCH,up:-1}};
 for(const al of ALS){const h=HIVE[al];Object.assign(h,{w:0,items:[],anim:0,spill:null,from:h.up,box:{}});for(const e of[-1,1])h.box[e]={open:cellBoxes(h.zc,e,false),solid:cellBoxes(h.zc,e,true)};h.beam=[-(HV.L-HV.cd),HV.L-HV.cd,-0.02,0.02,h.zc-0.025,h.zc+0.025];}
 function cellPlan(al,e){const h=HIVE[al],a=h.up*HV.tilt,sA=e>0?HV.L-HV.cd:-HV.L,sB=e>0?HV.L:-HV.L+HV.cd;let x0=9,x1=-9;for(const s of[sA,sB])for(const t of[T0,T1]){const x=toW(s,t,a)[0];x0=Math.min(x0,x);x1=Math.max(x1,x);}return{x0,x1,z0:h.zc-HV.cw/2,z1:h.zc+HV.cw/2};}
+// the catapult aims at the middle of the open face: its balls come in on the way up, so they must clear the lower lip
+const catAim=al=>{const h=HIVE[al],p=toW(h.up*HV.L,HV.hoff,h.up*HV.tilt);return{x:p[0],y:p[1],z:h.zc};};
 const aimPoint=al=>{const h=HIVE[al],p=toW(h.up*(HV.L-0.05),HV.hoff,h.up*HV.tilt);return{x:p[0],y:p[1],z:h.zc};};
 const FEET=[-1,1].map(s=>({x0:-HV.fx,x1:HV.fx,z0:s*HV.fz-0.035,z1:s*HV.fz+0.035,y0:0,y1:0.045}));
 const POSTS=[-1,1].map(s=>({x0:-0.035,x1:0.035,z0:s*HV.fz-0.035,z1:s*HV.fz+0.035,y0:0,y1:HV.piv+0.06}));
@@ -265,11 +267,11 @@ const flowerOpen=()=>(S.phase==='tele'&&S.left<=60)||S.phase==='free';
 function simShot(v,ang,h0,d,k){let x=0,y=h0,vx=v*Math.cos(ang),vy=v*Math.sin(ang);const dt=0.004;for(let i=0;i<1200;i++){const s=Math.hypot(vx,vy);vx-=k*s*vx*dt;vy-=(G+k*s*vy)*dt;x+=vx*dt;y+=vy*dt;if(x>=d)return y;if(y<0||vx<0.05)return -1;}return -1;}
 function solveV(d,ang,h0,hT,k=BT.p.drag){let lo=1,hi=16;for(let i=0;i<22;i++){const m=(lo+hi)/2;if(simShot(m,ang,h0,d,k)<hT)lo=m;else hi=m;}return hi;}
 const HT=HV.piv+(HV.L-0.05)*Math.sin(HV.tilt)+HV.hoff*Math.cos(HV.tilt);
-const FLY_H=0.43,TUR_H=0.43,TUR_EL=55*D2R,CAT_ANG=75*D2R;
+const FLY_H=0.43,TUR_H=0.43,TUR_EL=55*D2R,CAT_ANG=56*D2R;
 // launch points: lf is metres ahead of the robot centre (negative = behind it)
 const FLY_LF=-0.077,TUR_PZ=0.03,TUR_BACK=0.061;
 // basket catapult: pivot 19 cm up and 5 cm ahead of the centre, 17 cm arm. The basket rests at -20 deg,
-// the surgical tubing swings the arm onto its stop at 30 deg, and all balls leave together at the angle that lobs them at 75 deg
+// the surgical tubing swings the arm onto its stop at 30 deg, and all balls leave together at 56 deg: still rising when they reach the cup
 const CAT_PY=0.19,CAT_PZ=-0.05,CAT_L=0.17,CAT_BY=0.005+BT.p.r,CAT_TH0=-20*D2R,CAT_TS=30*D2R,CAT_CLOSE=0.6,CAT_GAP=0.092;
 const CAT_THR=Math.PI/2-CAT_ANG-Math.atan(CAT_BY/CAT_L);
 const CAT_H=CAT_PY+CAT_L*Math.sin(CAT_THR)+CAT_BY*Math.cos(CAT_THR),CAT_LF=-(CAT_PZ+CAT_L*Math.cos(CAT_THR)-CAT_BY*Math.sin(CAT_THR));
@@ -277,23 +279,33 @@ const shotLF=r=>r.variant==='fly'?FLY_LF:r.variant==='tur'?-(TUR_PZ+TUR_BACK):r.
 const hoodFor=d=>clamp(Math.round(Math.atan(2.3*(HT-FLY_H)/d)/D2R),40,66);
 const FLY_PRE=[{n:'ближний',d:1.1},{n:'средний',d:1.6},{n:'дальний',d:2.3}];
 FLY_PRE.forEach(p=>{p.hood=hoodFor(p.d);p.rpm=Math.round(solveV(p.d,p.hood*D2R,FLY_H,HT)/KRPM/10)*10;});
-// the tubing stores a set energy per tension. Arm and basket move like 250 g at the basket, so the load changes the throw:
-// each tension is set for four light balls; heavy balls leave slower and land short, a single light ball flies long
-const CAT_PRE=[{n:'ближнее',d:1.0},{n:'среднее',d:1.25},{n:'дальнее',d:1.5}];
-CAT_PRE.forEach(p=>p.v=+solveV(p.d,CAT_ANG,CAT_H,HT).toFixed(2));
-const CAT_ME=0.25,CAT_M4=4*BT.p.m;
+// the tubing stores a set energy per tension. Arm and basket move like 120 g at the basket, so the load changes the throw:
+// each tension is set for four light balls; heavy balls leave slower and fly low, one or two light balls fly high.
+// The middle tension is for a robot backed against the wall straight in front of the cup
+const CAT_TY=catAim('red').y,CAT_WALL=F-RH-catAim('red').x-CAT_LF;
+const CAT_PRE=[{n:'ближнее',d:1.05},{n:'от бортика',d:CAT_WALL},{n:'дальнее',d:1.55}];
+CAT_PRE.forEach(p=>p.v=+solveV(p.d,CAT_ANG,CAT_H,CAT_TY).toFixed(2));
+const CAT_ME=0.12,CAT_M4=4*BT.p.m;
 const loadG=held=>held.reduce((a,it)=>a+BT[it.t].g,0);
-const catLoadF=held=>Math.sqrt((CAT_ME+CAT_M4)/(CAT_ME+held.reduce((a,it)=>a+BT[it.t].m,0)));
+const catLoadF=held=>held.length?Math.sqrt((CAT_ME+CAT_M4)/(CAT_ME+held.reduce((a,it)=>a+BT[it.t].m,0))):1;
 // the ball that slows most sets the reach of a mixed load
 const loadDrag=held=>held.length?Math.max(...held.map(it=>BT[it.t].drag)):BT.p.drag;
-// horizontal distance at which a lob comes back down to height hT (null if it never gets that high)
-function reachAt(v,ang,h0,hT,k){let x=0,y=h0,vx=v*Math.cos(ang),vy=v*Math.sin(ang);const dt=0.004;for(let i=0;i<1500;i++){const s=Math.hypot(vx,vy);vx-=k*s*vx*dt;vy-=(G+k*s*vy)*dt;x+=vx*dt;y+=vy*dt;if(vy<0&&y<=hT)return x;if(y<0)return null;}return null;}
+// range of distances (launch point to the middle of the open face) from which a throw at speed v goes cleanly through the face
+function catWindow(v,k,r){const a=HV.tilt,c=Math.cos(a),n=Math.sin(a),fx=catAim('red').x,P=[];
+ let u=0,y=CAT_H,vu=v*Math.cos(CAT_ANG),vy=v*Math.sin(CAT_ANG);const dt=0.004;
+ for(let i=0;i<900;i++){const s=Math.hypot(vu,vy);vu-=k*s*vu*dt;vy-=(G+k*s*vy)*dt;u+=vu*dt;y+=vy*dt;P.push(u,y);if(y<0.6&&vy<0)break;}
+ let lo=null,hi=null;
+ for(let d=0.6;d<=2.4;d+=0.01){let ok=false;
+  for(let i=2;i<P.length;i+=2){const x=fx+d-P[i],dy=P[i+1]-HV.piv,sL=x*c+dy*n;if(sL>HV.L)continue;
+   const t=-x*n+dy*c;ok=t>T0+0.9*r&&t<T1-0.9*r;break;}
+  if(ok){if(lo===null)lo=d;hi=d;}else if(lo!==null)break;}
+ return lo===null?null:[lo,hi];}
 
 // ================= config data
 const ROBOTS={
  fly:{name:'Флайвил-шутер',sub:'Два колеса 96 мм на моторе 6000 об/мин, капюшон 40–66°, лифт с ремнём: три пресета дальности',svg:'<path d="M10 38h86v8H10z"/><circle cx="24" cy="48" r="6"/><circle cx="82" cy="48" r="6"/><path d="M48 38V16h26v22"/><circle cx="61" cy="23" r="6"/><path d="M44 12c14-8 32-6 42 5"/><circle cx="104" cy="14" r="5" fill="#ffd84a" stroke="none"/>'},
  tur:{name:'Турель',sub:'Шутер на поворотной турели, угол 55°: сам наводится на чашку и подбирает обороты',svg:'<path d="M10 38h86v8H10z"/><circle cx="24" cy="48" r="6"/><circle cx="82" cy="48" r="6"/><path d="M34 38v-5h38v5"/><path d="M40 33l6-15h18l6 15"/><path d="M58 20l28-12"/><circle cx="102" cy="8" r="5" fill="#ffd84a" stroke="none"/>'},
- cat:{name:'Катапульта-корзина',sub:'Корзина на 4 мяча кидает все сразу навесом. Тяжёлые мячи летят ближе, один лёгкий — дальше: выбирай, откуда бросать. ○ — опустить корзину',svg:'<path d="M10 38h86v8H10z"/><circle cx="24" cy="48" r="6"/><circle cx="82" cy="48" r="6"/><path d="M40 38V24"/><circle cx="40" cy="24" r="3"/><path d="M40 24L70 12"/><path d="M64 4l20-6 3 11-20 6z"/><circle cx="92" cy="6" r="4" fill="#ffd84a" stroke="none"/><circle cx="102" cy="10" r="4" fill="#ffd84a" stroke="none"/><circle cx="110" cy="4" r="4" fill="#ffd84a" stroke="none"/>'},
+ cat:{name:'Катапульта-корзина',sub:'Корзина на 4 мяча кидает все сразу прямо в проём, мячи ещё летят вверх. Натяжение «от бортика»: встань задом к стенке напротив чашки. Тяжёлые мячи летят ниже. ○ — опустить корзину',svg:'<path d="M10 38h86v8H10z"/><circle cx="24" cy="48" r="6"/><circle cx="82" cy="48" r="6"/><path d="M40 38V24"/><circle cx="40" cy="24" r="3"/><path d="M40 24L70 12"/><path d="M64 4l20-6 3 11-20 6z"/><circle cx="92" cy="6" r="4" fill="#ffd84a" stroke="none"/><circle cx="102" cy="10" r="4" fill="#ffd84a" stroke="none"/><circle cx="110" cy="4" r="4" fill="#ffd84a" stroke="none"/>'},
  push:{name:'Толкатель',sub:'Без бросателя: возит до 4 мячей к своей полосе у стены и паркуется. Робот новичков',svg:'<path d="M18 38h80v8H18z"/><circle cx="30" cy="48" r="6"/><circle cx="86" cy="48" r="6"/><path d="M30 38V24h46v14"/><path d="M98 46V26"/><circle cx="108" cy="42" r="4" fill="#ffd84a" stroke="none"/><circle cx="114" cy="34" r="4" fill="#ffd84a" stroke="none"/>'}
 };
 const DRIVES={mec:{name:'Меканум',sub:'Едет боком, но легко толкается сбоку'},tank:{name:'Танк 6WD',sub:'Без стрейфа, крепко держит удар'}};
@@ -568,7 +580,7 @@ class Robot{
   return null;
  }
  canIntake(){return this.variant!=='cat'||this.catSt==='load';}
- aimDist(){const a=aimPoint(this.al),s=this.shotInfo()||this;return Math.hypot(a.x-s.x,a.z-s.z);}
+ aimDist(){const a=this.variant==='cat'?catAim(this.al):aimPoint(this.al),s=this.shotInfo()||this;return Math.hypot(a.x-s.x,a.z-s.z);}
  move(dt,c){
   const V=this.vmax*clamp(this.volt/12.6,0.82,1.04);
   let y=c.y,x=this.drive==='mec'?c.x:0,r=c.r,tf,ts,tw,load;
@@ -611,7 +623,7 @@ class Robot{
    // load: basket down, the intake fills it. fire: the arm swings onto its stop and every ball in the basket leaves at once.
    // open: the arm stays up until the driver lowers it. close: the winch pulls the basket back down against the tubing.
    if(this.catSt==='fire'){this.catT+=dt/0.13;const e=Math.min(1,this.catT);this.arm=lerp(CAT_TH0,CAT_TS,e*e);
-    if(!this.released&&this.arm>=CAT_THR){this.released=true;if(this.balls>0)this.launchAll(this.shotInfo(),0.022);}
+    if(!this.released&&this.arm>=CAT_THR){this.released=true;if(this.balls>0)this.launchAll(this.shotInfo(),0.012);}
     if(this.catT>=1){this.catSt='open';this.catT=0;if(this.isPlayer&&!S.catHint){S.catHint=true;feed('Корзина поднята: ○ (B) или R — опустить, потом набирать мячи','');}}}
    else if(this.catSt==='close'){this.catT+=dt/CAT_CLOSE;const e=Math.min(1,this.catT);this.arm=lerp(CAT_TS,CAT_TH0,e<0.5?2*e*e:1-((-2*e+2)**2)/2);if(this.catT>=1){this.catSt='load';this.arm=CAT_TH0;if(this.isPlayer)AU.tick();}}
    else if(this.catSt==='open'){if(c.close||c.intake<-0.5){this.catSt='close';this.catT=0;}}
@@ -968,19 +980,19 @@ class Brain{
  toFlower(){const r=this.r;if(!this.tgt||this.tgt.dep===undefined||this.tgt.dep.length>=FLCAP){let bd=1e9;this.tgt=null;
    for(const f of FLOWERS){if(f.dep.length>=FLCAP)continue;let d=Math.hypot(f.mx-r.x,f.mz-r.z);for(const o of robots)if(o!==r&&o.brain&&o.brain.tgt===f)d+=1.5;if(d<bd){bd=d;this.tgt=f;}}}
   return this.dock(this.tgt,-1);}
- chooseSpot(){const r=this.r,a=aimPoint(r.al),h=HIVE[r.al],s=r.al==='red'?1:-1;let best=null,bs=-1;
+ chooseSpot(){const r=this.r,a=r.variant==='cat'?catAim(r.al):aimPoint(r.al),h=HIVE[r.al],s=r.al==='red'?1:-1;let best=null,bs=-1;
   // a few random spots on the side the open cell faces; keep the one farthest from the other robots
   for(let k=0;k<10;k++){const phi=r.variant==='cat'?-0.12+Math.random()*0.32:-0.15+Math.random(),D=(r.variant==='cat'?CAT_PRE[r.catPre].d:1.1+Math.random()*0.8)+shotLF(r);
    const x=clamp(a.x+h.up*Math.cos(phi)*D,-F+0.3,F-0.3),z=clamp(a.z+s*Math.sin(phi)*D,-F+0.3,F-0.3);let m=9;
    for(const o of robots){if(o===r)continue;m=Math.min(m,Math.hypot(o.x-x,o.z-z));if(o.brain&&o.brain.spot)m=Math.min(m,Math.hypot(o.brain.spot[0]-x,o.brain.spot[1]-z));}
    if(m>bs){bs=m;best=[x,z];}if(m>0.9)break;}
   return best;}
- shoot(dt){const r=this.r,c=this.c,a=aimPoint(r.al),key=HIVE[r.al].up+':'+r.al;
+ shoot(dt){const r=this.r,c=this.c,a=r.variant==='cat'?catAim(r.al):aimPoint(r.al),key=HIVE[r.al].up+':'+r.al;
   if(!this.spot||this.spotKey!==key){this.spot=this.chooseSpot();this.spotKey=key;}r.spin=true;
   const bt=BT[r.held[0]?r.held[0].t:'p'];this.calc-=dt;
   if(this.calc<=0&&r.variant!=='tur'){this.calc=0.15;const s=r.shotInfo(),d=Math.hypot(a.x-s.x,a.z-s.z);
    if(r.variant==='fly'){r.hood=hoodFor(d);r.rpmT=clamp(solveV(d,r.hood*D2R,FLY_H,HT,bt.drag)/bt.v/KRPM,1000,RPM_MAX);}
-   else r.catTrim=clamp(solveV(d,CAT_ANG,CAT_H,HT,loadDrag(r.held))/catLoadF(r.held)-CAT_PRE[r.catPre].v,-1.5,1.5);}
+   else r.catTrim=clamp(solveV(d,CAT_ANG,CAT_H,CAT_TY,loadDrag(r.held))/catLoadF(r.held)-CAT_PRE[r.catPre].v,-1.5,1.5);}
   const face=headingTo(a.x-r.x,a.z-r.z);
   const d=this.go(this.spot[0],this.spot[1],face,1,0.03),sp=Math.hypot(r.vx,r.vz);
   if(d<0.12&&sp<0.08&&Math.abs(r.w)<0.3&&this.wait<=0&&HIVE[r.al].anim<=0){let ok;
@@ -1136,7 +1148,7 @@ function syncVisuals(dt){
 function feed(text,cls){const d=document.createElement('div');d.textContent=text;if(cls)d.className=cls;const f=$('feed');f.appendChild(d);while(f.children.length>4)f.firstChild.remove();setTimeout(()=>d.style.opacity='0',2600);setTimeout(()=>d.remove(),3200);}
 let bigT=0;function big(t,dur=1){const b=$('big');b.textContent=t;b.style.opacity='1';bigT=dur;}
 const PHN={count:'Приготовились',auto:'Автоном',trans:'Смена',tele:'Управление',post:'Конец матча',free:'Практика',menu:''};
-let hudT=0,scrT=0;const catMemo={k:'',d:0};
+let hudT=0,scrT=0;const catMemo={k:'',w:null};
 function hud(dt){
  if(bigT>0){bigT-=dt;if(bigT<=0)$('big').style.opacity='0';}
  if(hitT>0){hitT-=dt;if(hitT<=0)$('hit').className='hit';}
@@ -1158,10 +1170,10 @@ function hud(dt){
  else if(V==='tur'){L.push(`Турель     ${(P.tur/D2R).toFixed(0)}° ${P.lock?'НАВЕДЕНА':'поиск'}`);L.push(`Маховик    ${Math.round(P.rpm)}/${P.spin?Math.round(P.rpmT):0} об/мин ${P.spin?'авто':'выкл'}`);L.push(`Энкодер    ${Math.round(P.rpm*TPR/60)} тиков/с`);}
  else if(V==='cat'){L.push(`Корзина    ${{load:'внизу, набирает мячи',fire:'бросок!',open:'поднята — ○ (B) опустить',close:'опускается '+Math.round(P.catT*100)+'%'}[P.catSt]}`);const tr=P.catTrim;L.push(`Натяжение  ${CAT_PRE[P.catPre].n}${tr?` ${tr>0?'+':''}${tr.toFixed(2)}`:''}`);
   if(P.balls){const nh=P.held.filter(h=>h.t==='n').length,sv=P.shotInfo().v,k=`${sv.toFixed(3)}:${nh}:${P.balls}`;
-   if(catMemo.k!==k){catMemo.k=k;catMemo.d=reachAt(sv,CAT_ANG,CAT_H,HT,loadDrag(P.held));}
-   const d=P.aimDist(),b=catMemo.d;
+   if(catMemo.k!==k){catMemo.k=k;catMemo.w=catWindow(sv,loadDrag(P.held),Math.max(...P.held.map(h=>BT[h.t].r)));}
+   const d=P.aimDist(),w=catMemo.w;
    L.push(`Загрузка   ${loadG(P.held).toFixed(0)} г: ${P.balls-nh} лёгк. + ${nh} тяж. → ${sv.toFixed(2)} м/с`);
-   L.push(b?`Бросать с  ${b.toFixed(2)} м · сейчас ${d.toFixed(2)} — ${d<b-0.12?'перелёт, отъедь':d>b+0.16?'недолёт, подъедь':'в окне'}`:'Бросать с  не долетит — добавь натяжение');}}
+   L.push(w?`Окно       ${w[1]>1.9?'от '+w[0].toFixed(2):w[0].toFixed(2)+'–'+w[1].toFixed(2)} м · сейчас ${d.toFixed(2)} — ${d<w[0]?'низко: отъедь или натяжение ↑':d>w[1]?'высоко: подъедь или натяжение ↓':'попадёт'}`:'Окно       нет — смени натяжение');}}
  else L.push('✕ (A) — выгрузить все мячи вперёд');
  if(V!=='push'&&!(V==='cat'&&P.balls))L.push(`До чашки   ${P.aimDist().toFixed(2)} м`);
  L.push(`Своя чашка ${Math.floor(HIVE[P.al].w)} из ${HV.need} г`);
@@ -1316,7 +1328,7 @@ function boot(d){
  $('load').hidden=true;$('menu').hidden=false;
  requestAnimationFrame(t=>{last=t;frame(t);});
 }
-if(/debug/.test(location.hash))window.__sim={S,robots,balls,HIVE,FLOWERS,total,gardenCount,flowerPts,myPts,aimPoint,get player(){return player}};
+if(/debug/.test(location.hash))window.__sim={S,robots,balls,HIVE,FLOWERS,total,gardenCount,flowerPts,myPts,aimPoint,catAim,get player(){return player}};
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cfg}));
 if(hot&&hot.ready)hot.ready(boot);else boot((hot&&hot.data)||{});
