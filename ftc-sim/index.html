@@ -92,13 +92,16 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .btns button{flex:1 1 140px;min-height:48px;border-radius:10px;border:2px solid var(--ln);background:var(--pn2);font-weight:700;font-size:17px}
 .btns button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.fs{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden;margin-bottom:14px}
-.fs div{padding:10px;text-align:center;font-weight:600}
-.fs b{display:block;font:700 60px/1 "Barlow Condensed",sans-serif}
-.fs .r{background:var(--red)}.fs .b{background:var(--blue)}
+.me{border-radius:12px;padding:10px;text-align:center;font-weight:600;margin-bottom:14px;background:var(--red)}
+.me.blue{background:var(--blue)}
+.me b{display:block;font:700 60px/1 "Barlow Condensed",sans-serif}
 .bk{display:grid;gap:7px;margin-bottom:14px}
 .bk .row{display:grid;grid-template-columns:minmax(0,1fr) 160px minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
 .bk .row span{text-align:center;color:var(--mu);line-height:1.2}
+.bk .r1{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.bk .r1 span{color:var(--mu);line-height:1.2}
+.bk .r1 .bar{background:var(--red)}.bk.blue .r1 .bar{background:var(--blue)}
+.bk .r1.z .bar{background:var(--pn2);color:var(--mu)}
 .bar{height:22px;border-radius:5px;display:flex;align-items:center;font-weight:700;font-size:13px;padding:0 6px;min-width:26px}
 .bl{justify-self:end;background:var(--red)}.br{background:var(--blue);justify-content:flex-end}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -111,6 +114,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  .tele{bottom:auto;top:76px;left:8px}.tele pre{font-size:12px}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .bk .row{grid-template-columns:minmax(0,1fr) 108px minmax(0,1fr)}
+ .bk .r1{grid-template-columns:140px minmax(0,1fr);font-size:13px}
  #mini{width:120px;height:120px;bottom:auto;top:76px;right:8px}
  .pad{display:none}
 }
@@ -189,7 +193,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <div id="res" class="ov" hidden>
  <div class="box">
   <h2 id="rT">Конец матча</h2>
-  <div class="fs"><div class="r"><b id="rR">0</b>Красные</div><div class="b"><b id="rB">0</b>Синие</div></div>
+  <div class="me" id="rMe"><b id="rP">0</b>Мои очки</div>
   <div class="bk" id="rBk"></div>
   <div class="stats" id="rSt"></div>
   <div class="btns"><button class="pri" id="again">Ещё раз</button><button id="toMenu2">В меню</button></div>
@@ -531,7 +535,7 @@ class Robot{
   this.tur=0;this.turTrim=0;this.lock=false;this.autoT=0;
   this.catSt='load';this.catT=0;this.arm=CAT_TH0;this.catPre=1;this.catTrim=0;this.released=false;this.relT=0;
   this.ocv=13.1;this.volt=13.1;this.blocked=false;this.inOpp=false;this.hitCd=0;
-  this.stats={shots:0,made:0,tips:0,intakes:0,dist:0,top:0,fouls:0,dep:0};
+  this.stats={shots:0,made:0,tips:0,intakes:0,dist:0,top:0,fouls:0,dep:0,leave:0,apark:0};
   this.build();
  }
  get balls(){return this.held.length;}
@@ -574,7 +578,7 @@ class Robot{
   this.intake=c.intake;const fl=flowerAt(this);
   // reverse intake: at a tube in the last minute the piece goes in from the top, elsewhere it drops on the floor
   if(this.intake<-0.5&&this.balls>0){this.ejT-=dt;if(this.ejT<=0){
-   if(fl){if(flowerOpen()&&fl.dep.length<FLCAP){fl.dep.push(this.held.shift());this.stats.dep++;this.ejT=0.45;AU.plink(this.isPlayer);}else this.ejT=0.2;}
+   if(fl){if(flowerOpen()&&fl.dep.length<FLCAP){const it=this.held.shift();it.p=this===player;fl.dep.push(it);this.stats.dep++;this.ejT=0.45;AU.plink(this.isPlayer);}else this.ejT=0.2;}
    else{this.ejT=0.4;this.eject(1.2);}}}else this.ejT=0;
   if(this.intake>0.3&&this.balls<this.cap&&this.canIntake()&&fl&&fl.n>0){this.flT-=dt;if(this.flT<=0){fl.n--;this.held.push({t:'p'});this.stats.intakes++;this.flT=0.32;if(this.isPlayer)AU.tick();}}
   const V=this.variant;
@@ -601,16 +605,16 @@ class Robot{
  launch(s,noise){
   const it=this.held.shift(),bt=BT[it.t],nm=noise*this.noiseMul(),v=s.v*bt.v*(1+gauss()*nm),yaw=s.yaw+gauss()*nm*0.6,el=s.elev+gauss()*nm*0.6,hv=v*Math.cos(el);
   const b=spawnBall(it.t,it.al,s.x,s.y,s.z,-Math.sin(yaw)*hv+this.vx,v*Math.sin(el),-Math.cos(yaw)*hv+this.vz);
-  b.ign=this;b.ignT=0.3;b.by=this;this.stats.shots++;AU.thunk(this.isPlayer);
+  b.ign=this;b.ignT=0.3;b.by=this;b.lt=this;this.stats.shots++;AU.thunk(this.isPlayer);
  }
  // the basket throws everything at once: one shared error from the arm plus a little scatter per ball
  launchAll(s,noise){
   const n=this.held.length,g=this.rgt(),nm=noise*this.noiseMul(),cv=gauss()*nm,cy=gauss()*nm*0.6,ce=gauss()*nm*0.6;
   for(let i=0;i<n;i++){const it=this.held[i],bt=BT[it.t],lat=(i-(n-1)/2)*CAT_GAP,v=s.v*bt.v*(1+cv+gauss()*nm*0.35),yaw=s.yaw+cy+gauss()*nm*0.2,el=s.elev+ce+gauss()*nm*0.2,hv=v*Math.cos(el);
-   const b=spawnBall(it.t,it.al,s.x+g[0]*lat,s.y+bt.r-BT.p.r,s.z+g[1]*lat,-Math.sin(yaw)*hv+this.vx,v*Math.sin(el),-Math.cos(yaw)*hv+this.vz);b.ign=this;b.ignT=0.35;b.by=this;}
+   const b=spawnBall(it.t,it.al,s.x+g[0]*lat,s.y+bt.r-BT.p.r,s.z+g[1]*lat,-Math.sin(yaw)*hv+this.vx,v*Math.sin(el),-Math.cos(yaw)*hv+this.vz);b.ign=this;b.ignT=0.35;b.by=this;b.lt=this;}
   this.held=[];this.stats.shots+=n;AU.thunk(this.isPlayer);AU.noise(0.25,this.isPlayer?0.3:0.08,500);
  }
- eject(sp,lat=0){const it=this.held.shift(),[x,z]=this.l2w(lat,this.hl+0.07),f=this.fwd();const b=spawnBall(it.t,it.al,x,0.06,z,f[0]*sp+this.vx,0.2,f[1]*sp+this.vz);b.ign=this;b.ignT=0.3;b.by=this;}
+ eject(sp,lat=0){const it=this.held.shift(),[x,z]=this.l2w(lat,this.hl+0.07),f=this.fwd();const b=spawnBall(it.t,it.al,x,0.06,z,f[0]*sp+this.vx,0.2,f[1]*sp+this.vz);b.ign=this;b.ignT=0.3;b.by=this;b.lt=this;}
  build(){
   const g=new THREE.Group(),P={};this.g=g;this.P=P;const V=this.variant,mec=this.drive==='mec',acc=ACC[this.num]||RM.orange,pb=new PB();
   // drivetrain: aluminium U-channel frame and belly pan; a motor with a planetary gearbox inboard of every wheel
@@ -718,7 +722,7 @@ const balls=[];
 function spawnBall(t,al,x,y,z,vx=0,vy=0,vz=0){
  let b=balls.find(b=>!b.on&&b.t===t);
  if(!b){b={t,mesh:new THREE.Mesh(BGEO[t],BMAT.p)};b.mesh.castShadow=true;scene.add(b.mesh);balls.push(b);}
- const bt=BT[t];Object.assign(b,{on:true,al:al||null,r:bt.r,k:bt.drag,m:bt.m,x,y,z,vx,vy,vz,ign:null,ignT:0,by:null,st:false});b.mesh.material=matOf(t,al);b.mesh.visible=true;b.mesh.position.set(x,y,z);return b;
+ const bt=BT[t];Object.assign(b,{on:true,al:al||null,r:bt.r,k:bt.drag,m:bt.m,x,y,z,vx,vy,vz,ign:null,ignT:0,by:null,lt:null,st:false});b.mesh.material=matOf(t,al);b.mesh.visible=true;b.mesh.position.set(x,y,z);return b;
 }
 function hideBall(b){b.on=false;b.mesh.visible=false;}
 
@@ -767,7 +771,7 @@ function robotBall(r,b){
  const[lx,lf]=r.w2l(b.x,b.z);if(Math.abs(lx)>r.hw+0.15||Math.abs(lf)>r.hl+0.15)return;
  if(r.intake>0.3&&r.balls<r.cap&&r.canIntake()&&b.y<0.15&&lf>r.hl-0.04&&lf<r.hl+0.06&&Math.abs(lx)<0.17){hideBall(b);r.held.push({t:b.t,al:b.al});r.stats.intakes++;if(r.isPlayer)AU.tick();return;}
  const R=b.r,H=r.H,cx=clamp(lx,-r.hw,r.hw),cf=clamp(lf,-r.hl,r.hl),cy=clamp(b.y,0,H);const dx=lx-cx,df=lf-cf,dy=b.y-cy,d2=dx*dx+df*df+dy*dy;
- if(d2>=R*R)return;const d=Math.sqrt(d2);let nx,nf,ny,pen;
+ if(d2>=R*R)return;b.lt=r;const d=Math.sqrt(d2);let nx,nf,ny,pen;
  if(d<1e-6){const ex=r.hw-Math.abs(lx),ef=r.hl-Math.abs(lf),ey=H-b.y;
   if(ey<ex&&ey<ef){nx=0;nf=0;ny=1;pen=ey+R;}else if(ex<ef){nx=Math.sign(lx)||1;nf=0;ny=0;pen=ex+R;}else{nx=0;nf=Math.sign(lf)||1;ny=0;pen=ef+R;}}
  else{nx=dx/d;nf=df/d;ny=dy/d;pen=R-d;}
@@ -821,13 +825,13 @@ function flowerAt(r){const[fx,fz]=r.l2w(0,r.hl+0.03),f0=r.fwd();
 function outBall(b){hideBall(b);const al=b.z>0?'red':'blue';if(b.t==='n'){const k=b.al||al;S.stock[k].n++;S.stock[k].u++;}else S.stock[al].p++;}
 const counting=()=>S.phase==='auto'||S.phase==='tele'||S.phase==='free'||(S.phase==='trans'&&S.t<1);
 function cellIn(b,al){
- hideBall(b);const h=HIVE[al];h.items.push({t:b.t,al:b.al});h.w+=BT[b.t].g;
- const by=b.by;if(by&&by.al===al)by.stats.made++;
+ hideBall(b);const h=HIVE[al],by=b.by;h.items.push({t:b.t,al:b.al,p:!!(by&&by===player&&by.al===al)});h.w+=BT[b.t].g;
+if(by&&by.al===al)by.stats.made++;
  AU.plink(by&&by.isPlayer);
  if(h.w>=HV.need-1e-6&&counting())tip(al,by);
 }
 function tip(al,by){
- const h=HIVE[al],e=h.up,mine=by&&by.isPlayer&&by.al===al;h.from=e;h.up=-e;h.anim=0.6;h.spill={items:h.items.splice(0),e,t:0.3};h.w=0;
+ const h=HIVE[al],e=h.up,mine=by&&by===player&&by.al===al;h.from=e;h.up=-e;h.anim=0.6;h.spill={items:h.items.splice(0),e,t:0.3};h.w=0;
  S.sc[al].tip+=20;S.sc[al].n++;S.stock[al].u+=2;hiveLights[al].t=1.2;
  if(mine){by.stats.tips++;S.bursts.push(S.simT);}
  feed(mine?'Вы опрокинули корзину! +20':`${al==='red'?'Красная':'Синяя'} корзина опрокинута: +20`,al);
@@ -847,6 +851,12 @@ const cellPts=al=>HIVE[al].items.filter(i=>!i.init).length*2;
 function gardenCount(al){let n=0;for(const b of balls)if(b.on&&!b.st&&b.y<0.15&&inBox(GARD[al],b.x,b.z,b.r))n++;return n;}
 function flowerPts(al){let p=0;for(const f of FLOWERS){const ns=f.dep.filter(i=>i.t==='n');if(!ns.length)continue;if(ns[ns.length-1].al===al)p+=2*f.dep.length;if(ns[0].al===al)p+=5;}return p;}
 const parkOf=r=>sat(obbOf(r),aabbOf(LOADZ[r.al]))?5:0;
+// points that this robot itself earned: its own balls still in the cell, balls it last touched in the wall strip, tubes it controls
+function myPts(r){const al=r.al,st=r.stats;
+ const cell=HIVE[al].items.filter(i=>i.p).length*2;
+ let garden=0;for(const b of balls)if(b.on&&!b.st&&b.lt===r&&b.y<0.15&&inBox(GARD[al],b.x,b.z,b.r))garden++;
+ let flower=0;for(const f of FLOWERS){const ns=f.dep.filter(i=>i.t==='n');if(!ns.length)continue;const top=ns[ns.length-1],bot=ns[0];if(top.al===al&&top.p)flower+=2*f.dep.length;if(bot.al===al&&bot.p)flower+=5;}
+ const o={leave:st.leave,apark:st.apark,tip:st.tips*20,cell,garden,flower,park:parkOf(r)};o.sum=Object.values(o).reduce((a,v)=>a+v,0);return o;}
 function offWall(r){const f=r.fwd(),g=r.rgt();for(const[sx,sf]of CORN){const x=r.x+sx*r.hw*g[0]+sf*r.hl*f[0],z=r.z+sx*r.hw*g[1]+sf*r.hl*f[1];if(Math.abs(x)>F-0.012||Math.abs(z)>F-0.012)return false;}return true;}
 function total(al){const s=S.sc[al];if(S.fin)return s.leave+s.apark+s.tip+s.cell+s.garden+s.flower+s.park+s.foul;
  const park=(S.phase==='tele'&&S.left<=20)||S.phase==='post'?robots.filter(r=>r.al===al).reduce((a,r)=>a+parkOf(r),0):0;
@@ -1182,8 +1192,8 @@ function setPhase(p){S.phase=p;S.t=0;
  if(p==='post'){AU.buzzer();big('Конец матча',1.6);}
 }
 function endAuto(){for(const r of robots){
- if(offWall(r)){S.sc[r.al].leave+=3;if(r.isPlayer)feed('Отъехали от стены: +3','');}
- const pk=parkOf(r);if(pk){S.sc[r.al].apark+=pk;if(r.isPlayer)feed('Парковка в автономе: +5','');}}}
+ if(offWall(r)){S.sc[r.al].leave+=3;r.stats.leave=3;if(r.isPlayer)feed('Отъехали от стены: +3','');}
+ const pk=parkOf(r);if(pk){S.sc[r.al].apark+=pk;r.stats.apark=pk;if(r.isPlayer)feed('Парковка в автономе: +5','');}}}
 function updateMatch(dt){
  if(S.phase==='menu'){S.menuT+=dt;return;}
  S.t+=dt;
@@ -1193,18 +1203,19 @@ function updateMatch(dt){
  else if(S.phase==='tele'){S.left=120-S.t;if(S.left<=60&&!S.eg){S.eg=true;AU.bell();feed('Последняя минута: трубки принимают мячи сверху','eg');}if(S.left<=20&&!S.eg2){S.eg2=true;AU.beep();feed('20 секунд — пора в зону загрузки','eg');}if(S.left<=0){S.left=0;setPhase('post');}}
  else if(S.phase==='post'){if(S.t>1.8&&!S.fin){finalize();showResults();}}
 }
-function finalize(){for(const al of ALS){const s=S.sc[al];s.cell=cellPts(al);s.garden=gardenCount(al);s.flower=flowerPts(al);s.park=robots.filter(r=>r.al===al).reduce((a,r)=>a+parkOf(r),0);}S.fin={red:total('red'),blue:total('blue')};}
+function finalize(){for(const al of ALS){const s=S.sc[al];s.cell=cellPts(al);s.garden=gardenCount(al);s.flower=flowerPts(al);s.park=robots.filter(r=>r.al===al).reduce((a,r)=>a+parkOf(r),0);}S.fin={red:total('red'),blue:total('blue')};S.myFin=myPts(player);}
 function showResults(){
- const me=player.al,R=S.fin.red,B=S.fin.blue,my=S.fin[me],th=S.fin[OTHER[me]];
- $('rT').textContent=my>th?'Победа!':my<th?'Поражение':'Ничья';$('rR').textContent=R;$('rB').textContent=B;
- const rows=[['Выезд в автономе','leave'],['Парковка в автономе','apark'],['Опрокидывания','tip'],['Мячи в чашке','cell'],['Полоса у стены','garden'],['Трубки','flower'],['Парковка в конце','park'],['Фолы соперника','foul']];
- const mx=Math.max(1,...rows.flatMap(r=>[S.sc.red[r[1]],S.sc.blue[r[1]]]));
- $('rBk').innerHTML=rows.map(([n,k])=>{const a=S.sc.red[k],b=S.sc.blue[k];return`<div class="row"><div class="bar bl" style="width:${a/mx*100}%">${a}</div><span>${n}</span><div class="bar br" style="width:${b/mx*100}%">${b}</div></div>`;}).join('');
- const st=player.stats,acc=st.shots?Math.round(st.made/st.shots*100):0,bu=S.bursts,cyc=bu.length>1?((bu[bu.length-1]-bu[0])/(bu.length-1)).toFixed(1)+' с':'—';
- const key=bestKey(),prev=LS.get('ftcSim.best')||{},best=prev[key]||0,nb=cfg.mode!=='free'&&my>best;if(nb){prev[key]=my;LS.set('ftcSim.best',prev);}
- const items=[['Очки альянса',my,nb],['Рекорд',Math.max(best,nb?my:0)],['Бросков',st.shots],['В свою чашку',`${st.made} · ${acc}%`],['Опрокинули вы',st.tips],['Между опрокидываниями',cyc],['Подобрано мячей',st.intakes+(st.dep?` · в трубки ${st.dep}`:'')],['Фолов',st.fouls]];
+ const me=player.al,my=S.fin[me],th=S.fin[OTHER[me]],P=S.myFin,st=player.stats;
+ $('rT').textContent=my>th?'Победа!':my<th?'Поражение':'Ничья';$('rP').textContent=P.sum;
+ $('rMe').className='me '+me;$('rBk').className='bk '+me;
+ const rows=[['Выезд в автономе',P.leave],['Парковка в автономе',P.apark],['Опрокидывания'+(st.tips?` (${st.tips} × 20)`:''),P.tip],['Мои мячи в чашке',P.cell],['Полоса у стены',P.garden],['Трубки',P.flower],['Парковка в конце',P.park]];
+ const mx=Math.max(1,...rows.map(r=>r[1]));
+ $('rBk').innerHTML=rows.map(([n,v])=>`<div class="r1${v?'':' z'}"><span>${n}</span><div class="bar" style="width:${Math.max(v/mx*100,0)}%">${v}</div></div>`).join('');
+ const acc=st.shots?Math.round(st.made/st.shots*100):0,bu=S.bursts,cyc=bu.length>1?((bu[bu.length-1]-bu[0])/(bu.length-1)).toFixed(1)+' с':'—';
+ const key=bestKey(),prev=LS.get('ftcSim.best')||{},best=prev[key]||0,nb=cfg.mode!=='free'&&P.sum>best;if(nb){prev[key]=P.sum;LS.set('ftcSim.best',prev);}
+ const items=[['Мой рекорд',Math.max(best,P.sum),nb],['Бросков',st.shots],['В свою чашку',`${st.made} · ${acc}%`],['Опрокинули вы',st.tips],['Между опрокидываниями',cyc],['Подобрано мячей'+(st.dep?`, в трубки ${st.dep}`:''),st.intakes],['Проехали',`${st.dist.toFixed(0)} м`],['Фолов',st.fouls?`${st.fouls} · +${st.fouls*5} сопернику`:0]];
  $('rSt').innerHTML=items.map(([n,v,h])=>`<div class="${h?'hi':''}"><b>${v}</b>${n}${h?' — новый рекорд':''}</div>`).join('');
- $('res').hidden=false;
+ $('hud').hidden=true;$('res').hidden=false;
 }
 function togglePause(){if(S.phase==='menu'||!$('res').hidden)return;S.paused=!S.paused;$('pause').hidden=!S.paused;if(S.paused)$('resume').focus();else cv.focus();}
 function toMenu(){S.paused=false;$('pause').hidden=true;$('res').hidden=true;$('hud').hidden=true;S.phase='menu';setupMatch();renderMenu();$('menu').hidden=false;}
@@ -1213,7 +1224,7 @@ $('camB').onclick=cycleCam;$('teleB').onclick=()=>{$('tele').hidden=!$('tele').h
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.paused&&['auto','trans','tele','free','count'].includes(S.phase))togglePause();});
 
 // ================= menu
-const bestKey=()=>['v4',cfg.robot,cfg.drive,cfg.gear,cfg.mode,cfg.opp,cfg.partner?1:0].join('-');
+const bestKey=()=>['v5',cfg.robot,cfg.drive,cfg.gear,cfg.mode,cfg.opp,cfg.partner?1:0].join('-');
 function saveCfg(){LS.set('ftcSim.cfg',cfg);}
 function seg(id,data,key){$(id).innerHTML=Object.entries(data).map(([k,v])=>`<button data-g="${key}" data-k="${k}" aria-pressed="${String(cfg[key])===k}">${v.name}${v.sub?`<small>${v.sub}</small>`:''}</button>`).join('');}
 function stationSVG(){const s=49.2,X=x=>150+x*s,Z=z=>150+z*s;const rect=(b,f,o=1)=>`<rect x="${X(b.x0)}" y="${Z(b.z0)}" width="${(b.x1-b.x0)*s}" height="${(b.z1-b.z0)*s}" fill="${f}" opacity="${o}"/>`;
@@ -1232,7 +1243,7 @@ function renderMenu(){
  seg('drive',DRIVES,'drive');seg('gear',GEARS,'gear');seg('mode',MODES,'mode');seg('opp',OPPS,'opp');seg('diff',DIFFS,'diff');
  $('stmap').innerHTML=stationSVG();$('stn').innerHTML=`Вы: <b>${ST[cfg.station].name}</b>. Поле видно с этой стороны, робот стартует перед вами`;
  for(const id of['partner','fc','traj','marker','sound'])$(id).checked=!!cfg[id];$('mini_t').checked=!!cfg.mini;
- const b=(LS.get('ftcSim.best')||{})[bestKey()];$('best').textContent=b?`Рекорд с этими настройками: ${b}`:'Enter или Start на геймпаде';
+ const b=(LS.get('ftcSim.best')||{})[bestKey()];$('best').textContent=b?`Мой рекорд с этими настройками: ${b}`:'Enter или Start на геймпаде';
  $('go').textContent=cfg.mode==='free'?'Начать практику':'Начать матч';
 }
 $('menu').addEventListener('click',e=>{const t=e.target.closest('[data-g],[data-st]');if(!t)return;
@@ -1274,7 +1285,7 @@ function boot(d){
  $('load').hidden=true;$('menu').hidden=false;
  requestAnimationFrame(t=>{last=t;frame(t);});
 }
-if(/debug/.test(location.hash))window.__sim={S,robots,balls,HIVE,FLOWERS,total,gardenCount,flowerPts,get player(){return player}};
+if(/debug/.test(location.hash))window.__sim={S,robots,balls,HIVE,FLOWERS,total,gardenCount,flowerPts,myPts,get player(){return player}};
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cfg}));
 if(hot&&hot.ready)hot.ready(boot);else boot((hot&&hot.data)||{});
