@@ -36,6 +36,7 @@ h2{font-size:21px;margin:24px 0 10px;font-weight:600}
 .seg button small{display:block;font-weight:400;font-size:13px;color:var(--mu)}
 .seg button[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#fff}
 .seg button[aria-pressed=true] small{color:#ffffffd0}
+#fmt button{flex:1 1 30%}
 #fmap{width:100%;max-width:300px;display:block;margin:0 auto}
 #fmap .st{cursor:pointer}
 #fmap .st circle{stroke:#fff;stroke-width:0}
@@ -146,9 +147,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <p class="stn" id="stn"></p>
   <h2>Режим</h2>
   <div class="seg" id="mode"></div>
-  <h2>Соперники</h2>
-  <div class="seg" id="opp"></div>
-  <label class="tg"><input type="checkbox" id="partner"><span>Партнёр по альянсу<small>Второй робот вашего цвета под управлением ИИ</small></span></label>
+  <h2>Формат матча</h2>
+  <div class="seg" id="fmt"></div>
   <div class="seg" id="diff"></div>
   <h2>Помощь водителю</h2>
   <label class="tg"><input type="checkbox" id="fc"><span>Управление от поля (field-centric)<small>Стик «вперёд» — всегда от вас, как бы ни стоял робот. Только меканум</small></span></label>
@@ -311,11 +311,17 @@ const ROBOTS={
 const DRIVES={mec:{name:'Меканум',sub:'Едет боком, но легко толкается сбоку'},tank:{name:'Танк 6WD',sub:'Без стрейфа, крепко держит удар'}};
 const GEARS={'223':{name:'223 об/мин',sub:'1,1 м/с · резкий разгон',v:1.09,a:6.0},'312':{name:'312 об/мин',sub:'1,5 м/с · как у стартового',v:1.53,a:4.8},'435':{name:'435 об/мин',sub:'2,1 м/с · вялый разгон',v:2.13,a:3.7}};
 const MODES={match:{name:'Полный матч',sub:'автоном + 2:00'},tele:{name:'Только управление',sub:'2:00'},free:{name:'Свободная',sub:'без таймера'}};
-const OPPS={none:{name:'Нет'},def:{name:'Защитник'},two:{name:'2 забивающих'},mix:{name:'Забивающий + защитник'}};
+const FORMATS={solo:{name:'Один',sub:'без соперников'},v11:{name:'1 на 1',sub:'соперник забивает и иногда мешает'},v21:{name:'2 на 1',sub:'вы один: первый забивает, второй больше защищает'},
+ v22:{name:'2 на 2',sub:'напарник больше защищает, чем забивает'},v22s:{name:'2 на 2',sub:'напарник забивает'}};
+// AI robots for each format: [mechanism, drive, gear, share of the time spent defending]
+const LINEUP={solo:{mate:null,opp:[]},v11:{mate:null,opp:[['tur','mec','312',0.3]]},
+ v21:{mate:null,opp:[['cat','mec','312',0.2],['fly','tank','312',0.8]]},
+ v22:{mate:['fly','tank','312',0.75],opp:[['cat','mec','312',0.15],['tur','mec','312',0.35]]},
+ v22s:{mate:['tur','mec','312',0.1],opp:[['cat','mec','312',0.15],['fly','tank','312',0.6]]}};
 const DIFFS={easy:{name:'ИИ: новичок'},mid:{name:'ИИ: опытный'},pro:{name:'ИИ: чемпион'}};
 const SKILL={easy:{spd:0.6,noise:2.2,react:0.5},mid:{spd:0.8,noise:1.4,react:0.25},pro:{spd:0.95,noise:0.9,react:0.08}};
-const DEF={robot:'fly',drive:'mec',gear:'312',station:'redL',mode:'match',opp:'def',partner:true,diff:'mid',fc:true,traj:false,marker:true,mini:false,sound:true};
-function cleanCfg(c){const o=Object.assign({},DEF,c||{});if(!ROBOTS[o.robot])o.robot='fly';if(!DRIVES[o.drive])o.drive='mec';if(!GEARS[o.gear])o.gear='312';if(!ST[o.station])o.station='redL';if(!MODES[o.mode])o.mode='match';if(!OPPS[o.opp])o.opp='def';if(!DIFFS[o.diff])o.diff='mid';return o;}
+const DEF={robot:'fly',drive:'mec',gear:'312',station:'redL',mode:'match',fmt:'v22',diff:'mid',fc:true,traj:false,marker:true,mini:false,sound:true};
+function cleanCfg(c){const o=Object.assign({},DEF,c||{});if(!ROBOTS[o.robot])o.robot='fly';if(!DRIVES[o.drive])o.drive='mec';if(!GEARS[o.gear])o.gear='312';if(!ST[o.station])o.station='redL';if(!MODES[o.mode])o.mode='match';if(!FORMATS[o.fmt])o.fmt='v22';if(!DIFFS[o.diff])o.diff='mid';return o;}
 let cfg=cleanCfg(LS.get('ftcSim.cfg'));
 
 const CTL=[
@@ -920,11 +926,11 @@ function humans(dt){
 
 // ================= AI
 class Brain{
- constructor(r,role,sk){this.r=r;this.role=role;const s=SKILL[sk];this.spd=s.spd;this.noise=s.noise;this.react=s.react;this.st='score';this.c={x:0,y:0,r:0,intake:0,fire:false,close:false};
+ constructor(r,role,sk,defW=0){this.r=r;this.role=role;this.defW=defW;this.cur='score';this.mT=2+Math.random()*4;this.eff='score';this.dT=0;this.dTgt=null;const s=SKILL[sk];this.spd=s.spd;this.noise=s.noise;this.react=s.react;this.st='score';this.c={x:0,y:0,r:0,intake:0,fire:false,close:false};
   this.wait=0;this.chk=1;this.lp=[r.x,r.z];this.back=0;this.tgt=null;this.spot=null;this.rt=0;this.noBall=0;this.calc=0;this.ct=0;this.ret=0;this.target=null;this.moving=false;this.spotKey='';this.parking=false;this.docked=false;this.ph=0;this.pt=0;this.pd=0;}
  think(dt){
   const r=this.r,c=this.c;c.fire=false;c.x=c.y=c.r=0;c.intake=0;c.close=r.variant==='cat'&&r.catSt==='open';
-  const auto=S.phase==='auto',role=auto?'score':this.role;this.wait-=dt;this.rt-=dt;
+  const auto=S.phase==='auto';let role=auto?'score':this.role;if(role==='mix')role=this.mixRole(dt);this.eff=role;this.wait-=dt;this.rt-=dt;
   this.chk-=dt;if(this.chk<=0){this.chk=1;const mv=Math.hypot(r.x-this.lp[0],r.z-this.lp[1]);if(this.moving&&mv<0.04&&(!this.parking||this.pd>0.4)&&!this.docked){this.back=0.7;this.bdir=Math.random()<0.5?1:-1;this.tgt=null;}this.lp=[r.x,r.z];}
   this.docked=false;
   if(this.back>0){this.back-=dt;c.y=-0.6;c.r=0.5*this.bdir;this.moving=false;return c;}
@@ -939,6 +945,17 @@ class Brain{
   if(this.st==='score')return r.variant==='push'?this.pushScore(dt):this.shoot(dt);
   return this.collect(dt);
  }
+ // a robot with both jobs: every 5-12 s it picks scoring or defence by its defW. A full load is always taken to the cup first,
+ // and a defence-minded robot also goes to defend when an opponent is loaded and close to its cup
+ mixRole(dt){const r=this.r;if(this.defW>=0.99)return 'defend';if(this.defW<=0)return 'score';
+  this.mT-=dt;if(this.mT<=0){this.mT=5+Math.random()*7;this.cur=Math.random()<this.defW?'defend':'score';}
+  if(r.balls>=r.cap||(this.cur==='score'&&this.st==='score'&&r.balls>0))return 'score';
+  if(this.defW>=0.5&&this.cur==='score'&&r.balls<2){const a=robots.some(o=>o.al!==r.al&&o.balls>=3&&o.aimDist()<1.8);if(a){this.cur='defend';this.mT=4+Math.random()*4;}}
+  return this.cur;}
+ // who to defend: an opponent of the player's team defends the player; the player's partner picks the most dangerous opponent and keeps it for a while
+ defTarget(dt){const r=this.r,opp=robots.filter(o=>o.al!==r.al);if(!opp.length)return null;const pl=opp.find(o=>o.isPlayer);if(pl)return pl;
+  this.dT-=dt;if(this.dT<=0||!opp.includes(this.dTgt)){this.dT=3;let best=null,bs=-1;for(const o of opp){const sc=o.balls*1.5+(o.aimDist()<1.8?3:0)-Math.hypot(o.x-r.x,o.z-r.z)*0.5;if(sc>bs){bs=sc;best=o;}}this.dTgt=best;}
+  return this.dTgt;}
  // detour around the basket frame's foot bars
  via(tx,tz){const r=this.r,lim=HV.fx+r.hw-0.02,wx=HV.fx+r.hw+0.25;let best=null,bk=2;
   for(const s of[-1,1]){const fz=s*HV.fz;if((r.z-fz)*(tz-fz)>=0)continue;const k=(fz-r.z)/(tz-r.z),xc=r.x+(tx-r.x)*k;if(Math.abs(xc)>=lim||k>=bk)continue;bk=k;
@@ -1009,11 +1026,11 @@ class Brain{
   return c;}
  park(){const r=this.r,s=r.al==='red'?1:-1,mates=robots.filter(o=>o.al===r.al),i=mates.indexOf(r),ox=mates.length>1?(i===0?-0.24:0.24):0;
   const tx=s*(LZX+ox),tz=s*(F-r.hl-0.05);this.pd=Math.hypot(tx-r.x,tz-r.z);this.go(tx,tz,headingTo(0,-s),1,0.02);return this.c;}
- defend(dt){const r=this.r,c=this.c,opp=robots.filter(o=>o.al!==r.al),t=opp.find(o=>o.isPlayer)||opp[0];if(!t)return c;this.target=t;
+ defend(dt){const r=this.r,c=this.c,t=this.defTarget(dt);if(!t)return c;this.target=t;
   const d=Math.hypot(t.x-r.x,t.z-r.z);if(d<0.7)this.ct+=dt;else this.ct=Math.max(0,this.ct-dt*0.5);
   if(this.ct>2.5){this.ret=1.5;this.ct=0;}
   if(this.ret>0){this.ret-=dt;this.target=null;this.go(clamp(r.x-(t.x-r.x)*0.8,-F+0.3,F-0.3),clamp(r.z-(t.z-r.z)*0.8,-F+0.3,F-0.3),null,0.8);return c;}
-  const a=aimPoint(t.al);let ux=a.x-t.x,uz=a.z-t.z;const ul=Math.hypot(ux,uz)||1,lead=d>0.8?0.45:0;
+  const a=t.variant==='cat'?catAim(t.al):aimPoint(t.al);let ux=a.x-t.x,uz=a.z-t.z;const ul=Math.hypot(ux,uz)||1,lead=d>0.8?0.45:0;
   let gx=clamp(t.x+ux/ul*lead,-F+0.25,F-0.25),gz=clamp(t.z+uz/ul*lead,-F+0.25,F-0.25);const lz=LOADZ[t.al],zs=t.al==='red'?1:-1;
   if(inBox(lz,gx,gz,r.hw+0.3))gz=zs*(F-11*INCH-r.hl-0.16);
   this.go(gx,gz,headingTo(t.x-r.x,t.z-r.z),1,0);return c;}
@@ -1179,6 +1196,10 @@ function hud(dt){
  L.push(`Своя чашка ${Math.floor(HIVE[P.al].w)} из ${HV.need} г`);
  {const fa=flowerAt(P);L.push(`Трубка     ${fa?(flowerOpen()?'вы у трубки: ○ — опустить мяч сверху':'вы у трубки: R2 — взять мяч снизу'):flowerOpen()?'открыты сверху':'сверху откроются на последней минуте'}`);}
  L.push(`Автоприцел ${S.aim?'вкл':'выкл'} · интейк ${P.intake>0.1?'тянет':P.intake<-0.1?'выброс':'стоп'}`);
+ {const job=o=>{const b=o.brain;if(!b)return'';return b.parking?'паркуется':b.eff==='defend'?'защищает':b.st==='collect'?'собирает':'забивает';};
+  const mt=robots.filter(o=>o!==P&&o.al===P.al),op=robots.filter(o=>o.al!==P.al);
+  if(mt.length)L.push(`Напарник   ${mt.map(o=>o.num+' '+job(o)).join(' · ')}`);
+  if(op.length)L.push(`Соперники  ${op.map(o=>o.num+' '+job(o)).join(' · ')}`);}
  L.push(`Батарея    ${P.volt.toFixed(2)} В`);
  $('tt').textContent=L.join('\n');
  drawMini();
@@ -1212,9 +1233,9 @@ function setupMatch(){
  for(const r of robots)scene.remove(r.g);robots.length=0;
  const st=ST[cfg.station],al=st.al,op=OTHER[al];
  player=new Robot({al,variant:cfg.robot,drive:cfg.drive,gear:cfg.gear,st:STARTS[al][st.i],num:NUMS[al][0],isPlayer:true});player.autoBrain=new Brain(player,'auto','pro');robots.push(player);
- if(cfg.partner){const p=new Robot({al,variant:cfg.robot==='tur'?'fly':'tur',drive:'mec',gear:'312',st:STARTS[al][1-st.i],num:NUMS[al][1]});p.brain=new Brain(p,'score',cfg.diff);robots.push(p);}
- const opp=[];if(cfg.opp==='def')opp.push(['fly','tank','312','defend']);else if(cfg.opp==='two')opp.push(['fly','mec','312','score'],['cat','mec','312','score']);else if(cfg.opp==='mix')opp.push(['tur','mec','312','score'],['fly','tank','312','defend']);
- opp.forEach((o,i)=>{const r=new Robot({al:op,variant:o[0],drive:o[1],gear:o[2],st:STARTS[op][i],num:NUMS[op][i]});r.brain=new Brain(r,o[3],cfg.diff);robots.push(r);});
+ const LU=LINEUP[cfg.fmt]||LINEUP.v22,m=LU.mate;
+ if(m){const v=m[3]<0.5&&cfg.robot===m[0]?(m[0]==='tur'?'fly':'tur'):m[0],p=new Robot({al,variant:v,drive:m[1],gear:m[2],st:STARTS[al][1-st.i],num:NUMS[al][1]});p.brain=new Brain(p,'mix',cfg.diff,m[3]);robots.push(p);}
+ LU.opp.forEach((o,i)=>{const r=new Robot({al:op,variant:o[0],drive:o[1],gear:o[2],st:STARTS[op][i],num:NUMS[op][i]});r.brain=new Brain(r,'mix',cfg.diff,o[3]);robots.push(r);});
  resetField();
  Object.assign(S,{stock:{red:{n:5,p:0,u:0},blue:{n:5,p:0,u:0}},hp:{red:{t:0},blue:{t:0}},sc:{red:newSc(),blue:newSc()},pin:{},pinSeen:{},fin:null,eg:false,eg2:false,aim:false,kIntake:false,bursts:[],lastScoreT:-9,simT:0,vol:null});hitT=0;$('hit').className='hit';
  $('tIn').classList.remove('on');$('tOut').textContent=cfg.robot==='cat'?'Закрыть':'Выброс';S.catHint=false;
@@ -1267,7 +1288,7 @@ $('camB').onclick=cycleCam;$('teleB').onclick=()=>{$('tele').hidden=!$('tele').h
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.paused&&['auto','trans','tele','free','count'].includes(S.phase))togglePause();});
 
 // ================= menu
-const bestKey=()=>['v5',cfg.robot,cfg.drive,cfg.gear,cfg.mode,cfg.opp,cfg.partner?1:0].join('-');
+const bestKey=()=>['v5',cfg.robot,cfg.drive,cfg.gear,cfg.mode,cfg.fmt].join('-');
 function saveCfg(){LS.set('ftcSim.cfg',cfg);}
 function seg(id,data,key){$(id).innerHTML=Object.entries(data).map(([k,v])=>`<button data-g="${key}" data-k="${k}" aria-pressed="${String(cfg[key])===k}">${v.name}${v.sub?`<small>${v.sub}</small>`:''}</button>`).join('');}
 function stationSVG(){const s=49.2,X=x=>150+x*s,Z=z=>150+z*s;const rect=(b,f,o=1)=>`<rect x="${X(b.x0)}" y="${Z(b.z0)}" width="${(b.x1-b.x0)*s}" height="${(b.z1-b.z0)*s}" fill="${f}" opacity="${o}"/>`;
@@ -1283,17 +1304,17 @@ function stationSVG(){const s=49.2,X=x=>150+x*s,Z=z=>150+z*s;const rect=(b,f,o=1
 function renderMenu(){
  document.documentElement.style.setProperty('--acc',ST[cfg.station].al==='red'?'#e0262e':'#1d6ae5');
  $('robots').innerHTML=Object.entries(ROBOTS).map(([k,v])=>`<button class="card" data-g="robot" data-k="${k}" aria-pressed="${cfg.robot===k}"><svg viewBox="0 0 120 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${v.svg}</svg><b>${v.name}</b><small>${v.sub}</small></button>`).join('');
- seg('drive',DRIVES,'drive');seg('gear',GEARS,'gear');seg('mode',MODES,'mode');seg('opp',OPPS,'opp');seg('diff',DIFFS,'diff');
+ seg('drive',DRIVES,'drive');seg('gear',GEARS,'gear');seg('mode',MODES,'mode');seg('fmt',FORMATS,'fmt');seg('diff',DIFFS,'diff');
  $('stmap').innerHTML=stationSVG();$('stn').innerHTML=`Вы: <b>${ST[cfg.station].name}</b>. Поле видно с этой стороны, робот стартует перед вами`;
- for(const id of['partner','fc','traj','marker','sound'])$(id).checked=!!cfg[id];$('mini_t').checked=!!cfg.mini;
+ for(const id of['fc','traj','marker','sound'])$(id).checked=!!cfg[id];$('mini_t').checked=!!cfg.mini;
  const b=(LS.get('ftcSim.best')||{})[bestKey()];$('best').textContent=b?`Мой рекорд с этими настройками: ${b}`:'Enter или Start на геймпаде';
  $('go').textContent=cfg.mode==='free'?'Начать практику':'Начать матч';
 }
 $('menu').addEventListener('click',e=>{const t=e.target.closest('[data-g],[data-st]');if(!t)return;
  if(t.dataset.st)cfg.station=t.dataset.st;else cfg[t.dataset.g]=t.dataset.k;
- saveCfg();renderMenu();if(['robot','drive','gear','opp'].includes(t.dataset.g)||t.dataset.st)setupMatch();});
+ saveCfg();renderMenu();if(['robot','drive','gear','fmt'].includes(t.dataset.g)||t.dataset.st)setupMatch();});
 $('menu').addEventListener('keydown',e=>{const t=e.target.closest('[data-st]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const k=t.dataset.st;t.dispatchEvent(new MouseEvent('click',{bubbles:true}));setTimeout(()=>{const n=document.querySelector(`[data-st="${k}"]`);n&&n.focus();},0);}});
-$('menu').addEventListener('change',e=>{const id=e.target.id;if(!id)return;const k=id==='mini_t'?'mini':id;cfg[k]=e.target.checked;saveCfg();if(k==='partner')setupMatch();if(k==='sound')AU.setOn(cfg.sound);renderMenu();});
+$('menu').addEventListener('change',e=>{const id=e.target.id;if(!id)return;const k=id==='mini_t'?'mini':id;cfg[k]=e.target.checked;saveCfg();if(k==='sound')AU.setOn(cfg.sound);renderMenu();});
 $('go').onclick=startMatch;
 
 // ================= loop
