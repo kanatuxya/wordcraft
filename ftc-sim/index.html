@@ -78,6 +78,12 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .tele pre{margin:0;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#e6e9ee}
 #mini{position:absolute;right:12px;bottom:44px;width:180px;height:180px;border-radius:10px;background:#0a0c0fcc;display:none}
 .pad{position:absolute;right:12px;bottom:12px;font-size:13px;color:var(--mu);background:#0a0c0fcc;border-radius:8px;padding:3px 10px}
+.hit{position:absolute;right:16px;top:30%;text-align:right;opacity:0;transition:opacity .3s;text-shadow:0 3px 16px #000,0 0 4px #000}
+.hit.on{opacity:1}
+.hit b{display:block;font:700 clamp(34px,5.5vw,58px)/1 "Barlow Condensed",sans-serif;color:var(--ball);transform-origin:right center}
+.hit span{font-weight:600;font-size:16px}
+.hit.pop b{animation:hp .35s ease-out}
+@keyframes hp{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 .big{position:absolute;left:0;right:0;top:38%;text-align:center;font:700 clamp(40px,8vw,84px)/1 "Barlow Condensed",sans-serif;text-shadow:0 4px 24px #000;opacity:0;transition:opacity .25s;padding:0 16px}
 #tc{position:absolute;inset:0}
 .joy{position:absolute;bottom:22px;width:140px;height:140px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff30;pointer-events:auto;touch-action:none}
@@ -118,7 +124,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  #mini{width:120px;height:120px;bottom:auto;top:76px;right:8px}
  .pad{display:none}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-height:500px){.hit{top:23%}.hit span{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.hit.pop b{animation:none}}
 </style>
 </head>
 <body>
@@ -174,6 +181,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  <div class="tele" id="tele"><div class="th">Телеметрия</div><pre id="tt"></pre></div>
  <canvas id="mini" width="360" height="360"></canvas>
  <div class="pad" id="pad">Клавиатура · геймпад не найден</div>
+ <div class="hit" id="hit" role="status"><b></b><span></span></div>
  <div class="big" id="big"></div>
  <div id="tc" hidden>
   <div class="joy" id="joyL"><i></i></div>
@@ -605,13 +613,13 @@ class Robot{
  launch(s,noise){
   const it=this.held.shift(),bt=BT[it.t],nm=noise*this.noiseMul(),v=s.v*bt.v*(1+gauss()*nm),yaw=s.yaw+gauss()*nm*0.6,el=s.elev+gauss()*nm*0.6,hv=v*Math.cos(el);
   const b=spawnBall(it.t,it.al,s.x,s.y,s.z,-Math.sin(yaw)*hv+this.vx,v*Math.sin(el),-Math.cos(yaw)*hv+this.vz);
-  b.ign=this;b.ignT=0.3;b.by=this;b.lt=this;this.stats.shots++;AU.thunk(this.isPlayer);
+  b.ign=this;b.ignT=0.3;b.by=this;b.lt=this;b.vol=volOf(this,false);this.stats.shots++;AU.thunk(this.isPlayer);
  }
  // the basket throws everything at once: one shared error from the arm plus a little scatter per ball
  launchAll(s,noise){
   const n=this.held.length,g=this.rgt(),nm=noise*this.noiseMul(),cv=gauss()*nm,cy=gauss()*nm*0.6,ce=gauss()*nm*0.6;
   for(let i=0;i<n;i++){const it=this.held[i],bt=BT[it.t],lat=(i-(n-1)/2)*CAT_GAP,v=s.v*bt.v*(1+cv+gauss()*nm*0.35),yaw=s.yaw+cy+gauss()*nm*0.2,el=s.elev+ce+gauss()*nm*0.2,hv=v*Math.cos(el);
-   const b=spawnBall(it.t,it.al,s.x+g[0]*lat,s.y+bt.r-BT.p.r,s.z+g[1]*lat,-Math.sin(yaw)*hv+this.vx,v*Math.sin(el),-Math.cos(yaw)*hv+this.vz);b.ign=this;b.ignT=0.35;b.by=this;b.lt=this;}
+   const b=spawnBall(it.t,it.al,s.x+g[0]*lat,s.y+bt.r-BT.p.r,s.z+g[1]*lat,-Math.sin(yaw)*hv+this.vx,v*Math.sin(el),-Math.cos(yaw)*hv+this.vz);b.ign=this;b.ignT=0.35;b.by=this;b.lt=this;b.vol=volOf(this,i===0);}
   this.held=[];this.stats.shots+=n;AU.thunk(this.isPlayer);AU.noise(0.25,this.isPlayer?0.3:0.08,500);
  }
  eject(sp,lat=0){const it=this.held.shift(),[x,z]=this.l2w(lat,this.hl+0.07),f=this.fwd();const b=spawnBall(it.t,it.al,x,0.06,z,f[0]*sp+this.vx,0.2,f[1]*sp+this.vz);b.ign=this;b.ignT=0.3;b.by=this;b.lt=this;}
@@ -722,7 +730,7 @@ const balls=[];
 function spawnBall(t,al,x,y,z,vx=0,vy=0,vz=0){
  let b=balls.find(b=>!b.on&&b.t===t);
  if(!b){b={t,mesh:new THREE.Mesh(BGEO[t],BMAT.p)};b.mesh.castShadow=true;scene.add(b.mesh);balls.push(b);}
- const bt=BT[t];Object.assign(b,{on:true,al:al||null,r:bt.r,k:bt.drag,m:bt.m,x,y,z,vx,vy,vz,ign:null,ignT:0,by:null,lt:null,st:false});b.mesh.material=matOf(t,al);b.mesh.visible=true;b.mesh.position.set(x,y,z);return b;
+ const bt=BT[t];Object.assign(b,{on:true,al:al||null,r:bt.r,k:bt.drag,m:bt.m,x,y,z,vx,vy,vz,ign:null,ignT:0,by:null,lt:null,vol:null,st:false});b.mesh.material=matOf(t,al);b.mesh.visible=true;b.mesh.position.set(x,y,z);return b;
 }
 function hideBall(b){b.on=false;b.mesh.visible=false;}
 
@@ -822,11 +830,19 @@ function hiveBall(b){
 function flowerAt(r){const[fx,fz]=r.l2w(0,r.hl+0.03),f0=r.fwd();
  for(const f of FLOWERS){const lat=(fx-f.mx)*f.nx+(fz-f.mz)*f.nz,along=f.nx?fz-f.mz:fx-f.mx;if(Math.abs(along)<0.09&&Math.abs(lat)<0.1&&-(f0[0]*f.nx+f0[1]*f.nz)>0.75)return f;}
  return null;}
+// the player's throws: shots less than 1 s apart are one burst, a catapult throw is always one
+function volOf(r,fresh){if(r!==player)return null;let v=S.vol;if(fresh||!v||S.simT-v.t>1)v=S.vol={n:0,made:0,t:0};v.n++;v.t=S.simT;return v;}
+let hitT=0;
+function hitPop(v){if(v)v.made++;const e=$('hit');
+ e.firstChild.textContent=v&&v.n>1?`Попало ${v.made} из ${v.n}`:'Попал!';
+ e.lastChild.textContent=`всего попаданий: ${player.stats.made}`;
+ e.className='hit on';void e.offsetWidth;e.className='hit on pop';hitT=1.8;}
 function outBall(b){hideBall(b);const al=b.z>0?'red':'blue';if(b.t==='n'){const k=b.al||al;S.stock[k].n++;S.stock[k].u++;}else S.stock[al].p++;}
 const counting=()=>S.phase==='auto'||S.phase==='tele'||S.phase==='free'||(S.phase==='trans'&&S.t<1);
 function cellIn(b,al){
  hideBall(b);const h=HIVE[al],by=b.by;h.items.push({t:b.t,al:b.al,p:!!(by&&by===player&&by.al===al)});h.w+=BT[b.t].g;
 if(by&&by.al===al)by.stats.made++;
+ if(by&&by===player&&by.al===al)hitPop(b.vol);
  AU.plink(by&&by.isPlayer);
  if(h.w>=HV.need-1e-6&&counting())tip(al,by);
 }
@@ -1114,6 +1130,7 @@ const PHN={count:'Приготовились',auto:'Автоном',trans:'См�
 let hudT=0,scrT=0;
 function hud(dt){
  if(bigT>0){bigT-=dt;if(bigT<=0)$('big').style.opacity='0';}
+ if(hitT>0){hitT-=dt;if(hitT<=0)$('hit').className='hit';}
  hudT-=dt;if(hudT>0)return;hudT=0.08;
  $('sR').textContent=total('red');$('sB').textContent=total('blue');
  $('hR').textContent=`Красные · ${Math.floor(HIVE.red.w)}/${HV.need} г`;$('hB').textContent=`Синие · ${Math.floor(HIVE.blue.w)}/${HV.need} г`;
@@ -1173,7 +1190,7 @@ function setupMatch(){
  const opp=[];if(cfg.opp==='def')opp.push(['fly','tank','312','defend']);else if(cfg.opp==='two')opp.push(['fly','mec','312','score'],['cat','mec','312','score']);else if(cfg.opp==='mix')opp.push(['tur','mec','312','score'],['fly','tank','312','defend']);
  opp.forEach((o,i)=>{const r=new Robot({al:op,variant:o[0],drive:o[1],gear:o[2],st:STARTS[op][i],num:NUMS[op][i]});r.brain=new Brain(r,o[3],cfg.diff);robots.push(r);});
  resetField();
- Object.assign(S,{stock:{red:{n:5,p:0,u:0},blue:{n:5,p:0,u:0}},hp:{red:{t:0},blue:{t:0}},sc:{red:newSc(),blue:newSc()},pin:{},pinSeen:{},fin:null,eg:false,eg2:false,aim:false,kIntake:false,bursts:[],lastScoreT:-9,simT:0});
+ Object.assign(S,{stock:{red:{n:5,p:0,u:0},blue:{n:5,p:0,u:0}},hp:{red:{t:0},blue:{t:0}},sc:{red:newSc(),blue:newSc()},pin:{},pinSeen:{},fin:null,eg:false,eg2:false,aim:false,kIntake:false,bursts:[],lastScoreT:-9,simT:0,vol:null});hitT=0;$('hit').className='hit';
  $('tIn').classList.remove('on');$('tOut').textContent=cfg.robot==='cat'?'Закрыть':'Выброс';S.catHint=false;
 }
 function startMatch(){
