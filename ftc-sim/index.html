@@ -158,6 +158,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <label class="tg"><input type="checkbox" id="sound"><span>Звук: моторы, гудок старта, эндгейм</span></label>
   <h2>Как набрать очки</h2>
   <ul class="rules">
+   <li><b>!</b><span>Бросать можно только из зоны броска: белый полукруг у боковой стены, к которой открыта чашка твоего альянса. Зоны общие для обоих альянсов, вне зоны шутер и катапульта не стреляют</span></li>
    <li><b>20</b><span>Опрокинуть свою корзину. В верхней чашке с начала лежат 3 тяжёлых мяча (124 г). При 199 г (ещё 4 лёгких или 2 тяжёлых) корзина переворачивается, всё из чашки высыпается на поле, и сверху оказывается пустая чашка: теперь нужно 8 лёгких</span></li>
    <li><b>2</b><span>Каждый заброшенный мяч, который лежит в верхней чашке в конце матча</span></li>
    <li><b>2</b><span>Последняя минута: каждый мяч, опущенный в трубку сверху, если верхний тяжёлый мяч в ней ваш. Ещё +5 альянсу, чей тяжёлый мяч в трубке нижний</span></li>
@@ -165,7 +166,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
    <li><b>5</b><span>Робот хотя бы частью в своей зоне загрузки в конце матча</span></li>
    <li><b>+5</b><span>Сопернику за ваш фол: зажим робота у стены дольше 5 с или заезд в чужую зону загрузки</span></li>
   </ul>
-  <p class="note">Робот — куб 18″ (46 см), держит до 4 мячей, в начале везёт 4 лёгких. Шутеры наводятся сами, как у сильных команд сезона: камера и одометрия знают, где чашка, турель (а у шутера без турели — весь робот, пока держишь ✕) поворачивается на неё, капюшон и обороты маховика берутся из таблицы дальности, своей для лёгких и тяжёлых мячей. Заслонка подаёт мяч, только когда маховик набрал обороты, а прицел и капюшон на месте. На ходу шутер берёт упреждение. Катапульта-корзина бросает все 4 разом прямо в проём чашки — мячи входят ещё на подъёме. Этого хватает, чтобы опрокинуть корзину с одного броска, но после броска корзину робота надо опустить кнопкой ○, иначе мячи не набрать. Натяжение «от бортика» рассчитано на 4 лёгких мяча, когда робот стоит задом впритык к стенке напротив чашки. Тяжёлые мячи летят ниже и бьются о нижний край, 1–2 лёгких — выше; подсказка — строка «Окно» в телеметрии. В каждой трубке у стены 4 лёгких мяча: упритесь в трубку работающим интейком, и она отдаст их снизу по одному. После каждого опрокидывания игрок-человек может выложить в зону загрузки ещё 2 тяжёлых мяча; туда же он возвращает мячи, вылетевшие за поле.</p>
+  <p class="note">Робот — куб 18″ (46 см), держит до 4 мячей, в начале везёт 4 лёгких. Бросать можно только из зоны броска — белого полукруга у боковой стены, к которой открыта чашка твоего альянса (центр робота внутри). Зоны общие для обоих альянсов; после опрокидывания чашка открывается к другой стене, и бросать надо из зоны у той стены. Шутеры наводятся сами, как у сильных команд сезона: камера и одометрия знают, где чашка, турель (а у шутера без турели — весь робот, пока держишь ✕) поворачивается на неё, капюшон и обороты маховика берутся из таблицы дальности, своей для лёгких и тяжёлых мячей. Заслонка подаёт мяч, только когда маховик набрал обороты, а прицел и капюшон на месте. На ходу шутер берёт упреждение. Катапульта-корзина бросает все 4 разом прямо в проём чашки — мячи входят ещё на подъёме. Этого хватает, чтобы опрокинуть корзину с одного броска, но после броска корзину робота надо опустить кнопкой ○, иначе мячи не набрать. Натяжение «от бортика» рассчитано на 4 лёгких мяча, когда робот стоит задом впритык к стенке напротив чашки. Тяжёлые мячи летят ниже и бьются о нижний край, 1–2 лёгких — выше; подсказка — строка «Окно» в телеметрии. В каждой трубке у стены 4 лёгких мяча: упритесь в трубку работающим интейком, и она отдаст их снизу по одному. После каждого опрокидывания игрок-человек может выложить в зону загрузки ещё 2 тяжёлых мяча; туда же он возвращает мячи, вылетевшие за поле.</p>
   <details><summary>Управление</summary><div id="ctl1"></div></details>
   <p class="note">Неофициальный тренажёр. Размеры поля, корзины, мячей и роботов, тайминги и очки взяты из открытых описаний правил текущего сезона FTC, часть деталей упрощена. Названия свои, а не официальные: сверяйтесь с действующим руководством соревнований.</p>
   <div class="gobar"><button class="go" id="go">Начать</button><div class="best" id="best"></div></div>
@@ -246,6 +247,12 @@ function cellPlan(al,e){const h=HIVE[al],a=h.up*HV.tilt,sA=e>0?HV.L-HV.cd:-HV.L,
 // the catapult aims at the middle of the open face: its balls come in on the way up, so they must clear the lower lip
 const catAim=al=>{const h=HIVE[al],p=toW(h.up*HV.L,HV.hoff,h.up*HV.tilt);return{x:p[0],y:p[1],z:h.zc};};
 const aimPoint=al=>{const h=HIVE[al],p=toW(h.up*(HV.L-0.05),HV.hoff,h.up*HV.tilt);return{x:p[0],y:p[1],z:h.zc};};
+// launch zones: a half circle of white tape, 0.75 m across from the middle of each side wall, shared by both alliances.
+// A robot may launch only with its centre inside the zone at the wall its alliance's open cup faces; after a tip the cup opens the other way
+const LZ_R=0.75;
+const zoneDist=(r,e)=>Math.hypot(F-r.x*e,r.z);
+const inLaunch=r=>zoneDist(r,HIVE[r.al].up)<=LZ_R;
+const zoneMsg=r=>zoneDist(r,-HIVE[r.al].up)<=LZ_R?'чашка открыта к другой стене — езжай в зону у той стены':'вне зоны броска — заезжай в белый полукруг у стены';
 const FEET=[-1,1].map(s=>({x0:-HV.fx,x1:HV.fx,z0:s*HV.fz-0.035,z1:s*HV.fz+0.035,y0:0,y1:0.045}));
 const POSTS=[-1,1].map(s=>({x0:-0.035,x1:0.035,z0:s*HV.fz-0.035,z1:s*HV.fz+0.035,y0:0,y1:HV.piv+0.06}));
 const AXLE={x0:-0.022,x1:0.022,z0:-HV.fz,z1:HV.fz,y0:HV.piv-0.022,y1:HV.piv+0.022};
@@ -270,7 +277,7 @@ const CAT_ANG=56*D2R;
 // hooded flywheel shooters (both kinds): the ball rises in a feed column, meets the back of a 96 mm flywheel and wraps over it under a curved hood.
 // It leaves where the hood ends, SH_RP from the axle at the angle 90-e, so it flies out at elevation e. The axle is SH_AXY up.
 // The fixed shooter has its column at the back of the robot; the turret has it on the turret axis, TUR_Z behind the centre
-const SH_RP=0.078,SH_AXY=0.33,SH_E0=34,SH_E1=64,FLY_AXZ=0.097,TUR_Y=0.19,TUR_Z=0.04,TUR_LIM=135*D2R,TUR_W=5,TUR_TOL=1.2*D2R,FLY_TOL=1.5*D2R;
+const SH_RP=0.078,SH_AXY=0.33,SH_E0=34,SH_E1=74,FLY_AXZ=0.097,TUR_Y=0.19,TUR_Z=0.04,TUR_LIM=135*D2R,TUR_W=5,TUR_TOL=1.2*D2R,FLY_TOL=1.5*D2R;
 // a ball every 0.3 s at most; the gate opens only within 1.5 % of the wanted speed; shot-to-shot scatter 1.2 %
 const SH_FEED=0.3,SH_BAND=0.015,SH_NOISE=0.012;
 const exitH=e=>SH_AXY+SH_RP*Math.cos(e*D2R),exitF=e=>SH_RP*(1-Math.sin(e*D2R));
@@ -292,9 +299,9 @@ function faceMargin(v,e,h0,dd,k,r){const c=Math.cos(HV.tilt),n=Math.sin(HV.tilt)
  return -1;}
 // flight time over a horizontal distance d
 function tofOf(v,e,h0,d,k){let x=0,vx=v*Math.cos(e),vy=v*Math.sin(e),t=0;const dt=0.004;for(let i=0;i<1200&&x<d;i++){const s=Math.hypot(vx,vy);vx-=k*s*vx*dt;vy-=(G+k*s*vy)*dt;x+=vx*dt;t+=dt;}return t;}
-const SH_D0=0.8,SH_DS=0.1,SH_TAB={},SH_RANGE={};
+const SH_D0=0.6,SH_DS=0.1,SH_TAB={},SH_RANGE={};
 for(const t of['p','n']){const b=BT[t],T=[];
- for(let i=0;i<=22;i++){const d=SH_D0+i*SH_DS;let B=null;
+ for(let i=0;i<=20;i++){const d=SH_D0+i*SH_DS;let B=null;
   for(let e=SH_E0;e<=SH_E1;e++){const er=e*D2R,h0=exitH(e),dd=d-exitF(e),v=solveV(dd,er,h0,HT,b.drag);if(v>15.9)continue;
    let m=9;for(const[f,de]of[[1,0],[0.98,0],[1.02,0],[1,-0.6],[1,0.6]])m=Math.min(m,faceMargin(v*f,er+de*D2R,h0,dd,b.drag,b.r));
    if(!B||m>B.m)B={e,m};}
@@ -326,7 +333,7 @@ function catWindow(v,k,r){const a=HV.tilt,c=Math.cos(a),n=Math.sin(a),fx=catAim(
 
 // ================= config data
 const ROBOTS={
- tur:{name:'Шутер с турелью',sub:'Турель ±135° с камерой сама держит чашку, даже на ходу. Капюшон 34–64° и обороты по таблице дальности, своей для лёгких и тяжёлых мячей. Держи ✕ — стреляет, когда всё готово',svg:'<path d="M10 38h86v8H10z"/><circle cx="24" cy="48" r="6"/><circle cx="82" cy="48" r="6"/><path d="M34 38v-5h38v5"/><path d="M40 33l6-15h18l6 15"/><path d="M58 20l28-12"/><circle cx="102" cy="8" r="5" fill="#ffd84a" stroke="none"/>'},
+ tur:{name:'Шутер с турелью',sub:'Турель ±135° с камерой сама держит чашку, даже на ходу. Капюшон 34–74° и обороты по таблице дальности, своей для лёгких и тяжёлых мячей. Держи ✕ — стреляет, когда всё готово',svg:'<path d="M10 38h86v8H10z"/><circle cx="24" cy="48" r="6"/><circle cx="82" cy="48" r="6"/><path d="M34 38v-5h38v5"/><path d="M40 33l6-15h18l6 15"/><path d="M58 20l28-12"/><circle cx="102" cy="8" r="5" fill="#ffd84a" stroke="none"/>'},
  fly:{name:'Шутер без турели',sub:'Капюшон и маховик 96 мм на двух моторах 6000 об/мин. Держи ✕ — робот сам довернётся на чашку, выставит капюшон и обороты и выстрелит по одному мячу',svg:'<path d="M10 38h86v8H10z"/><circle cx="24" cy="48" r="6"/><circle cx="82" cy="48" r="6"/><path d="M48 38V16h26v22"/><circle cx="61" cy="23" r="6"/><path d="M44 12c14-8 32-6 42 5"/><circle cx="104" cy="14" r="5" fill="#ffd84a" stroke="none"/>'},
  cat:{name:'Катапульта-корзина',sub:'Корзина на 4 мяча кидает все сразу прямо в проём, мячи ещё летят вверх. Натяжение «от бортика»: встань задом к стенке напротив чашки. Тяжёлые мячи летят ниже. ○ — опустить корзину',svg:'<path d="M10 38h86v8H10z"/><circle cx="24" cy="48" r="6"/><circle cx="82" cy="48" r="6"/><path d="M40 38V24"/><circle cx="40" cy="24" r="3"/><path d="M40 24L70 12"/><path d="M64 4l20-6 3 11-20 6z"/><circle cx="92" cy="6" r="4" fill="#ffd84a" stroke="none"/><circle cx="102" cy="10" r="4" fill="#ffd84a" stroke="none"/><circle cx="110" cy="4" r="4" fill="#ffd84a" stroke="none"/>'},
  push:{name:'Толкатель',sub:'Без бросателя: возит до 4 мячей к своей полосе у стены и паркуется. Робот новичков',svg:'<path d="M18 38h80v8H18z"/><circle cx="30" cy="48" r="6"/><circle cx="86" cy="48" r="6"/><path d="M30 38V24h46v14"/><path d="M98 46V26"/><circle cx="108" cy="42" r="4" fill="#ffd84a" stroke="none"/><circle cx="114" cy="34" r="4" fill="#ffd84a" stroke="none"/>'}
@@ -446,6 +453,7 @@ function fieldTexture(){
   {const gd=GARD[al],[a2,b2]=P(gd.x0,gd.z0),[c3,d2]=P(gd.x1,gd.z1);g.fillStyle=COL[al];g.fillRect(a2,b2,c3-a2,d2-b2);}
   for(const st of STARTS[al]){const[x,y]=P(st.x,st.z),h=RH*s,l=0.08*s;g.strokeStyle=COL[al];g.lineWidth=tape*0.7;for(const[dx,dy]of CORN){g.beginPath();g.moveTo(x+dx*h,y+dy*h-dy*l);g.lineTo(x+dx*h,y+dy*h);g.lineTo(x+dx*h-dx*l,y+dy*h);g.stroke();}}
  }
+ g.strokeStyle='#eef0f3';g.lineWidth=tape;for(const e of[-1,1]){const[cx,cy]=P(e*F,0);g.beginPath();g.arc(cx,cy,LZ_R*s-tape/2,e>0?Math.PI/2:-Math.PI/2,e>0?Math.PI*1.5:Math.PI/2);g.stroke();}
  return ctex(c);
 }
 function treadTex(){const[c,g]=canvas(256,32);g.fillStyle='#17181b';g.fillRect(0,0,256,32);g.fillStyle='#2c2e33';for(let i=0;i<256;i+=16)g.fillRect(i,0,7,32);return ctex(c);}
@@ -668,9 +676,10 @@ class Robot{
    this.rpm+=(tg-this.rpm)*(1-Math.exp(-dt/tau));
    this.fireT-=dt;
    const spd=this.spin&&Math.abs(this.rpm-this.rpmT)<this.rpmT*SH_BAND,hok=Math.abs(this.hood-sh.e)<0.8,rg=SH_RANGE[t];
-   this.why=!this.balls?'нет мячей':!this.spin?'маховик выключен (△)':!sh.ok?(sh.far?(sh.d<(rg[0]+rg[1])/2?'слишком близко — отъедь':'слишком далеко — подъедь'):'слишком сбоку — зайди спереди чашки'):
+   const zn=inLaunch(this);if(c.fire&&!zn&&this.balls&&this.isPlayer&&S.simT-(this.zoneT??-9)>2){this.zoneT=S.simT;feed('Не стреляет: '+zoneMsg(this),'');}
+   this.why=!this.balls?'нет мячей':!this.spin?'маховик выключен (△)':!zn?zoneMsg(this):!sh.ok?(sh.far?(sh.d<(rg[0]+rg[1])/2?'слишком близко — отъедь':'слишком далеко — подъедь'):'слишком сбоку — зайди спереди чашки'):
     !this.lock?(V==='tur'?(Math.abs(sh.rel)>TUR_LIM?'чашка сзади — поверни робот':'турель наводится'):'доворачивает корпус'):!hok?'капюшон встаёт':!spd?'маховик набирает обороты':this.fireT>0?'подаёт следующий мяч':'';
-   this.ready=!this.why;
+   this.ready=!this.why;this.posBad=!!this.balls&&this.spin&&(!zn||!sh.ok);
    // each shot takes speed out of the flywheel (more for a heavy ball); the next one waits until it is back
    // on the move the speed estimate and the turret lag add scatter
    if(c.fire&&this.ready){this.fireT=SH_FEED;this.launch(this.shotInfo(),SH_NOISE*(1+0.7*Math.hypot(this.vx,this.vz)+0.25*Math.abs(this.w)));this.rpm*=t==='n'?0.925:0.95;}
@@ -682,7 +691,7 @@ class Robot{
     if(this.catT>=1){this.catSt='open';this.catT=0;if(this.isPlayer&&!S.catHint){S.catHint=true;feed('Корзина поднята: ○ (B) или R — опустить, потом набирать мячи','');}}}
    else if(this.catSt==='close'){this.catT+=dt/CAT_CLOSE;const e=Math.min(1,this.catT);this.arm=lerp(CAT_TS,CAT_TH0,e<0.5?2*e*e:1-((-2*e+2)**2)/2);if(this.catT>=1){this.catSt='load';this.arm=CAT_TH0;if(this.isPlayer)AU.tick();}}
    else if(this.catSt==='open'){if(c.close||c.intake<-0.5){this.catSt='close';this.catT=0;}}
-   else if(c.fire&&this.balls>0){this.catSt='fire';this.catT=0;this.released=false;}
+   else if(c.fire&&this.balls>0){if(inLaunch(this)){this.catSt='fire';this.catT=0;this.released=false;}else if(this.isPlayer&&S.simT-(this.zoneT??-9)>2){this.zoneT=S.simT;feed('Катапульта не бросает: '+zoneMsg(this),'');}}
   }else{this.relT=Math.max(0,this.relT-dt);if(c.fire&&this.balls>0&&this.relT<=0){this.relT=0.6;const n=this.balls;for(let i=0;i<n;i++)this.eject(0.9,(i-(n-1)/2)*0.08);AU.thunk(this.isPlayer);}}
  }
  noiseMul(){return this.brain?this.brain.noise:1;}
@@ -822,7 +831,7 @@ class Robot{
    P.slots.forEach((m,i)=>{const it=this.held[i];m.visible=show&&!!it;if(it){const r=BT[it.t].r;m.material=matOf(it.t,it.al);m.scale.setScalar(r/BT.p.r);m.position.set((i-(n-1)/2)*CAT_GAP,0.005+r,CAT_L);}});}
   else P.slots.forEach((m,i)=>{const it=this.held[i];m.visible=!!it;if(it){m.material=matOf(it.t,it.al);m.scale.setScalar(it.t==='n'?BT.n.r/BT.p.r:1);}});
   let led=0x333333;
-  if(this.variant==='fly'||this.variant==='tur'){if(this.spin)led=this.ready?0x30ff60:this.balls&&this.why.startsWith('слишком')?0xff3030:0xffb020;}
+  if(this.variant==='fly'||this.variant==='tur'){if(this.spin)led=this.ready?0x30ff60:this.posBad?0xff3030:0xffb020;}
   else if(this.variant==='cat')led=this.catSt==='load'?(this.balls?0x30ff60:0x333333):this.catSt==='open'?0xff3030:0xffb020;
   else led=this.balls>=this.cap?0x30ff60:this.balls?0xffb020:0x333333;
   P.led.material.color.setHex(led);
@@ -1074,13 +1083,15 @@ class Brain{
  toFlower(){const r=this.r;if(!this.tgt||this.tgt.dep===undefined||this.tgt.dep.length>=FLCAP){let bd=1e9;this.tgt=null;
    for(const f of FLOWERS){if(f.dep.length>=FLCAP)continue;let d=Math.hypot(f.mx-r.x,f.mz-r.z);for(const o of robots)if(o!==r&&o.brain&&o.brain.tgt===f)d+=1.5;if(d<bd){bd=d;this.tgt=f;}}}
   return this.dock(this.tgt,-1);}
- chooseSpot(){const r=this.r,a=r.variant==='cat'?catAim(r.al):aimPoint(r.al),h=HIVE[r.al],s=r.al==='red'?1:-1;let best=null,bs=-1;
-  // a few random spots on the side the open cell faces; keep the one farthest from the other robots
-  for(let k=0;k<10;k++){const phi=r.variant==='cat'?-0.12+Math.random()*0.32:-0.15+Math.random(),D=(r.variant==='cat'?CAT_PRE[r.catPre].d:1.25+Math.random()*0.75)+shotLF(r);
-   const x=clamp(a.x+h.up*Math.cos(phi)*D,-F+0.3,F-0.3),z=clamp(a.z+s*Math.sin(phi)*D,-F+0.3,F-0.3);let m=9;
-   for(const o of robots){if(o===r)continue;m=Math.min(m,Math.hypot(o.x-x,o.z-z));if(o.brain&&o.brain.spot)m=Math.min(m,Math.hypot(o.brain.spot[0]-x,o.brain.spot[1]-z));}
+ chooseSpot(){const r=this.r,cat=r.variant==='cat',a=cat?catAim(r.al):aimPoint(r.al),e=HIVE[r.al].up,lf=shotLF(r),rg=cat?[1.12,1.5]:SH_RANGE[r.held[0]?r.held[0].t:'p'];let best=null,bs=-1;
+  // random spots inside the launch zone in front of the open cell, from where this robot can score, clear of the dispensing tube;
+  // keep the one farthest from the other robots
+  for(let k=0;k<60;k++){const dw=0.3+Math.random()*(LZ_R-0.38),z=(Math.random()*2-1)*LZ_R;if(Math.hypot(dw,z)>LZ_R-0.08)continue;
+   const x=e*(F-dw),d=Math.hypot(a.x-x,a.z-z)-lf;if(d<rg[0]+0.06||d>rg[1]-0.06||Math.atan2(Math.abs(z-a.z),(x-a.x)*e)>(cat?0.4:0.85))continue;
+   if(FLOWERS.some(f=>Math.hypot(f.mx-x,f.mz-z)<0.4))continue;
+   let m=9;for(const o of robots){if(o===r)continue;m=Math.min(m,Math.hypot(o.x-x,o.z-z));if(o.brain&&o.brain.spot)m=Math.min(m,Math.hypot(o.brain.spot[0]-x,o.brain.spot[1]-z));}
    if(m>bs){bs=m;best=[x,z];}if(m>0.9)break;}
-  return best;}
+  return best||[e*(F-0.36),a.z*0.6];}
  shoot(dt){const r=this.r,c=this.c,cat=r.variant==='cat',a=cat?catAim(r.al):aimPoint(r.al),key=HIVE[r.al].up+':'+r.al;
   if(!this.spot||this.spotKey!==key){this.spot=this.chooseSpot();this.spotKey=key;}r.spin=true;
   this.calc-=dt;
@@ -1217,6 +1228,8 @@ function updateCamera(dt){
 
 // ================= visuals
 const marker=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.12,3),new THREE.MeshBasicMaterial({color:0xffffff}));marker.rotation.x=Math.PI;scene.add(marker);
+// a light tint over the launch zone the player's cup faces, so the driver sees where to go after each tip
+const zoneHL=[-1,1].map(e=>{const m=new THREE.Mesh(new THREE.CircleGeometry(LZ_R-0.05,48,e>0?Math.PI/2:-Math.PI/2,Math.PI),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.2,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(e*F,0.004,0);m.visible=false;scene.add(m);return m;});
 const trajGeo=new THREE.BufferGeometry();trajGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(120*3),3));
 const traj=new THREE.Line(trajGeo,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.75}));traj.frustumCulled=false;scene.add(traj);
 const qa=new THREE.Quaternion(),axv=new THREE.Vector3();
@@ -1230,6 +1243,7 @@ function syncVisuals(dt){
  for(const f of FLOWERS){f.vis.forEach((m,i)=>m.visible=i<f.n);f.dvis.forEach((m,i)=>{const it=f.dep[i];m.visible=!!it;if(it){m.material=matOf(it.t,it.al);m.scale.setScalar(it.t==='n'?BT.n.r/BT.p.r:1);}});}
  const P=player;marker.visible=!!P&&cfg.marker&&S.phase!=='menu'&&camMode!=='pov'&&camMode!=='chase';
  if(P){marker.position.set(P.x,0.75+Math.sin(performance.now()/300)*0.03,P.z);marker.material.color.setHex(P.al==='red'?0xff6b6b:0x6b9bff);}
+ zoneHL.forEach((m,i)=>{const e=i?1:-1;m.visible=!!P&&S.phase!=='menu'&&P.variant!=='push'&&HIVE[P.al].up===e;if(m.visible){m.material.color.setHex(P.al==='red'?0xff4040:0x4080ff);m.material.opacity=P.balls&&!inLaunch(P)?0.2+0.12*Math.sin(performance.now()/200):0.16;}});
  traj.visible=!!P&&cfg.traj&&P.variant!=='push'&&S.phase!=='menu';
  if(traj.visible){const s=P.shotInfo(),it=P.held[0],bt=BT[it?it.t:'p'],v=s.v*(P.variant==='cat'?1:bt.v),pa=trajGeo.attributes.position.array,hv=v*Math.cos(s.elev);let x=s.x,y=s.y,z=s.z,vx=-Math.sin(s.yaw)*hv+P.vx,vy=v*Math.sin(s.elev),vz=-Math.cos(s.yaw)*hv+P.vz,n=0;
   for(;n<120;n++){pa[n*3]=x;pa[n*3+1]=y;pa[n*3+2]=z;if(y<0.02&&n>0)break;for(let q=0;q<3;q++){const sp=Math.hypot(vx,vy,vz),h=0.005;vx-=bt.drag*sp*vx*h;vz-=bt.drag*sp*vz*h;vy-=(G+bt.drag*sp*vy)*h;x+=vx*h;y+=vy*h;z+=vz*h;}}
@@ -1257,11 +1271,12 @@ function hud(dt){
  L.push(`Курс IMU   ${(wrap(P.th-P.imu0)/D2R).toFixed(1)}°`);
  L.push(`Скорость   ${Math.hypot(P.vx,P.vz).toFixed(2)} м/с`);
  L.push(`Мячи       ${P.balls}/${P.cap}${P.held.some(h=>h.t==='n')?' (есть тяжёлый)':''}`);
+ if(V!=='push'){const zd=zoneDist(P,HIVE[P.al].up)-LZ_R;L.push(`Зона броска ${zd<=0?'в зоне':`до зоны ${zd.toFixed(2)} м · стена ${HIVE[P.al].up*(P.al==='red'?1:-1)>0?'справа':'слева'}`}`);}
  if(V==='fly'||V==='tur'){const sh=P.sh,t=P.held[0]?P.held[0].t:'p';
   if(sh){const err=V==='tur'?wrap(sh.rel-P.tur):sh.rel,see=Math.abs(err)<27*D2R&&sh.d<4;
    L.push(V==='tur'?`Турель     ${(P.tur/D2R).toFixed(0)}° из ±135 · ${Math.abs(sh.rel)>TUR_LIM?'ЧАШКА СЗАДИ':P.lock?'НАВЕДЕНА':'наводится'}`:`Курс       ошибка ${(sh.rel/D2R).toFixed(1)}° · ${P.lock?'НАВЕДЁН':'держи ✕ — довернёт сам'}`);
    L.push(`Камера     ${see?`метка видна · tx ${(-err/D2R).toFixed(1)}° · ${sh.d.toFixed(2)} м`:'метки не видно — по одометрии'}`);
-   L.push(`Таблица    ${t==='n'?'тяжёлый':'лёгкий'} · ${sh.d.toFixed(2)} м → ${sh.v.toFixed(2)} м/с${sh.ok?'':' (вне таблицы)'}`);
+   L.push(`Таблица    ${t==='n'?'тяжёлый':'лёгкий'} · ${sh.d.toFixed(2)} м → ${sh.v.toFixed(2)} м/с${sh.far?' (вне таблицы)':sh.side?' (слишком сбоку)':''}`);
    L.push(`Капюшон    ${P.hood.toFixed(1)}° (нужно ${sh.e.toFixed(1)}°)`);}
   L.push(`Маховик    ${Math.round(P.rpm)}/${P.spin?Math.round(P.rpmT):0} об/мин${P.rpmTrim?` (${P.rpmTrim>0?'+':''}${Math.round(P.rpmTrim*100)} %)`:''}`);
   if(sh&&sh.lead>0.03)L.push(`На ходу    упреждение ${Math.round(sh.lead*100)} см`);
@@ -1292,6 +1307,7 @@ function drawMini(){const c=$('mini');if(!cfg.mini||S.phase==='menu'||!player){c
  const R=(b,col)=>{const[a,bb]=T(b.x0,b.z0),[cc,d]=T(b.x1,b.z1);g.fillStyle=col;g.fillRect(Math.min(a,cc),Math.min(bb,d),Math.abs(cc-a),Math.abs(d-bb));};
  g.clearRect(0,0,W,W);g.fillStyle='#7b7f86';g.fillRect(W/2-F*s,W/2-F*s,2*F*s,2*F*s);
  for(const f of FEET)R(f,'#a0a6ae');
+ g.save();g.beginPath();g.rect(W/2-F*s,W/2-F*s,2*F*s,2*F*s);g.clip();g.strokeStyle='#fff';g.lineWidth=2;for(const e of[-1,1]){const[x,y]=T(e*F,0);g.beginPath();g.arc(x,y,LZ_R*s,0,7);g.stroke();}g.restore();
  for(const al of ALS){const cl=al==='red'?'#e0262e':'#1d6ae5',h=HIVE[al];R(LOADZ[al],cl+'88');R(wide(GARD[al]),cl);R(cellPlan(al,-h.up),'#3b4048');R(cellPlan(al,h.up),cl);}
  for(const f of FLOWERS){const[x,y]=T(f.tx,f.tz);g.fillStyle=f.n>0?'#ffe066':'#555';g.beginPath();g.arc(x,y,6,0,7);g.fill();}
  for(const b of balls)if(b.on){const[x,y]=T(b.x,b.z);g.fillStyle=b.t==='p'?'#ffe066':b.al==='red'?'#ff6b6b':'#6b9bff';g.beginPath();g.arc(x,y,Math.max(2,b.r*s),0,7);g.fill();}
@@ -1369,7 +1385,7 @@ $('camB').onclick=cycleCam;$('teleB').onclick=()=>{$('tele').hidden=!$('tele').h
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.paused&&['auto','trans','tele','free','count'].includes(S.phase))togglePause();});
 
 // ================= menu
-const bestKey=()=>['v6',cfg.robot,cfg.drive,cfg.gear,cfg.mode,cfg.fmt].join('-');
+const bestKey=()=>['v7',cfg.robot,cfg.drive,cfg.gear,cfg.mode,cfg.fmt].join('-');
 function saveCfg(){LS.set('ftcSim.cfg',cfg);}
 function seg(id,data,key){$(id).innerHTML=Object.entries(data).map(([k,v])=>`<button data-g="${key}" data-k="${k}" aria-pressed="${String(cfg[key])===k}">${v.name}${v.sub?`<small>${v.sub}</small>`:''}</button>`).join('');}
 function stationSVG(){const s=49.2,X=x=>150+x*s,Z=z=>150+z*s;const rect=(b,f,o=1)=>`<rect x="${X(b.x0)}" y="${Z(b.z0)}" width="${(b.x1-b.x0)*s}" height="${(b.z1-b.z0)*s}" fill="${f}" opacity="${o}"/>`;
@@ -1377,6 +1393,7 @@ function stationSVG(){const s=49.2,X=x=>150+x*s,Z=z=>150+z*s;const rect=(b,f,o=1
  for(let i=1;i<6;i++)h+=`<path d="M${60+i*30} 60V240M60 ${60+i*30}H240" stroke="#61656b" stroke-width="1"/>`;
  h+=`<rect x="60" y="22" width="180" height="16" rx="3" fill="#1d6ae5" opacity=".35"/><rect x="60" y="262" width="180" height="16" rx="3" fill="#e0262e" opacity=".35"/>`;
  for(const f of FEET)h+=rect(f,'#a0a6ae');
+ h+=`<clipPath id="fclip"><rect x="60" y="60" width="180" height="180"/></clipPath>`+[-1,1].map(e=>`<circle cx="${X(e*F)}" cy="${Z(0)}" r="${LZ_R*s}" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-width="1.5" clip-path="url(#fclip)"/>`).join('');
  for(const al of ALS){const c=al==='red'?'#e0262e':'#1d6ae5',hv=HIVE[al];h+=rect(LOADZ[al],c,0.55)+rect(wide(GARD[al]),c)+rect(cellPlan(al,-hv.up),'#3b4048')+rect(cellPlan(al,hv.up),c);}
  for(const f of FLOWERS)h+=`<circle cx="${X(f.tx)}" cy="${Z(f.tz)}" r="4" fill="#ffe066"/>`;
  const st=ST[cfg.station];const q=RH*s;STARTS[st.al].forEach((p,i)=>{h+=`<rect x="${X(p.x)-q}" y="${Z(p.z)-q}" width="${2*q}" height="${2*q}" rx="2" fill="${i===st.i?'#fff':'none'}" stroke="#fff" stroke-width="1.5" opacity="${i===st.i?1:0.5}"/>`;});
@@ -1430,7 +1447,7 @@ function boot(d){
  $('load').hidden=true;$('menu').hidden=false;
  requestAnimationFrame(t=>{last=t;frame(t);});
 }
-if(/debug/.test(location.hash))window.__sim={S,robots,balls,HIVE,FLOWERS,total,gardenCount,flowerPts,myPts,aimPoint,catAim,SH_RANGE,SH_TAB,Brain,get player(){return player}};
+if(/debug/.test(location.hash))window.__sim={S,robots,balls,HIVE,FLOWERS,total,gardenCount,flowerPts,myPts,aimPoint,catAim,SH_RANGE,SH_TAB,Brain,camera,get player(){return player}};
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cfg}));
 if(hot&&hot.ready)hot.ready(boot);else boot((hot&&hot.data)||{});
